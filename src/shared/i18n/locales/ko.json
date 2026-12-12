@@ -121,6 +121,17 @@
     "createFailed": "대화방을 만들지 못했어요. 다시 시도해 주세요.",
     "inviteFailed": "대화방은 만들었지만 {{names}} 님을 초대하지 못했어요."
   },
+  "settings": {
+    "theme": "테마",
+    "themeSystem": "시스템",
+    "themeLight": "라이트",
+    "themeDark": "다크",
+    "language": "언어",
+    "languageSystem": "시스템",
+    "version": "버전",
+    "logout": "로그아웃",
+    "leader": "리더"
+  },
   "time": {
     "justNow": "방금 전",
     "minutesAgo": "{{n}}분 전",

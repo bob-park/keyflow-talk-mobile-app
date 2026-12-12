@@ -124,6 +124,17 @@
     "createFailed": "Couldn't create the room. Try again.",
     "inviteFailed": "The room was created, but {{names}} couldn't be invited."
   },
+  "settings": {
+    "theme": "Theme",
+    "themeSystem": "System",
+    "themeLight": "Light",
+    "themeDark": "Dark",
+    "language": "Language",
+    "languageSystem": "System",
+    "version": "Version",
+    "logout": "Log out",
+    "leader": "Lead"
+  },
   "time": {
     "justNow": "just now",
     "minutesAgo": "{{n}}m ago",

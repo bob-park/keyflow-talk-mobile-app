@@ -81,7 +81,7 @@ export default function ProfileCard() {
       <Pressable
         className="border-error dark:border-error-dark rounded-element min-h-11 flex-row items-center justify-center gap-1.5 border px-4 active:opacity-70"
         accessibilityRole="button"
-        onPress={onLogout}
+        onPress={() => onLogout().catch(console.error)}
       >
         <Icon name="logout" size={16} color={errorColor} />
         <Text className="text-error-text dark:text-error-text-dark text-sm font-semibold">{t('settings.logout')}</Text>

@@ -1,6 +1,6 @@
 import { createContext, useEffect, useMemo, useRef, useState } from 'react';
 
-import { TokenResponse, fetchUserInfoAsync, makeRedirectUri, refreshAsync } from 'expo-auth-session';
+import { TokenError, TokenResponse, fetchUserInfoAsync, makeRedirectUri, refreshAsync } from 'expo-auth-session';
 import Constants from 'expo-constants';
 import * as SecureStore from 'expo-secure-store';
 import * as WebBrowser from 'expo-web-browser';
@@ -60,14 +60,14 @@ interface AuthContextProps {
   refreshToken?: string;
   isLoggedIn: boolean;
   onLoggedIn: (token: TokenResponse) => void;
-  onLogout: () => void;
+  onLogout: () => Promise<void>;
 }
 
 export const AuthContext = createContext<AuthContextProps>({
   accessToken: '',
   isLoggedIn: false,
   onLoggedIn: () => {},
-  onLogout: () => {},
+  onLogout: async () => {},
 });
 
 export default function AuthProvider({ children }: Readonly<{ children: React.ReactNode }>) {
@@ -83,6 +83,8 @@ export default function AuthProvider({ children }: Readonly<{ children: React.Re
   const logoutRef = useRef<() => Promise<void>>(async () => {});
   // one refresh at a time for every caller (interval, ky 401 hook, chat socket): a rotated refresh token is single-use
   const refreshingRef = useRef<Promise<string> | null>(null);
+  // one logout at a time: a dead refresh token, the userinfo check and the settings button can all ask at once
+  const loggingOutRef = useRef<Promise<void> | null>(null);
 
   // store
   const userinfo = useStore((store) => store.userinfo);
@@ -126,7 +128,13 @@ export default function AuthProvider({ children }: Readonly<{ children: React.Re
       })
       .catch((err) => {
         console.error(err);
-        refreshToken ? handleRefreshAccessToken().catch(() => {}) : handleLogout();
+        if (refreshToken) {
+          // the refresh logs out itself, and only when the token endpoint rejects the refresh token
+          handleRefreshAccessToken().catch(() => {});
+        } else if (!(err instanceof TypeError)) {
+          // fetch rejects with a TypeError when offline: keep the session for the next try
+          handleLogout().catch(console.error);
+        }
       });
   }, [accessToken, refreshToken]);
 
@@ -166,7 +174,15 @@ export default function AuthProvider({ children }: Readonly<{ children: React.Re
 
   useEffect(() => () => setAuthHandlers(null), []);
 
-  const handleLogout = async () => {
+  const handleLogout = (): Promise<void> => {
+    loggingOutRef.current ??= logout().finally(() => {
+      loggingOutRef.current = null;
+    });
+
+    return loggingOutRef.current;
+  };
+
+  const logout = async () => {
     if (userinfo && userProviderId) {
       // a failed DELETE must never block logout
       await deleteUserNotificationProvider({ userUniqueId: userinfo.sub, userProviderId }).catch((err) =>
@@ -217,6 +233,8 @@ export default function AuthProvider({ children }: Readonly<{ children: React.Re
 
     return refreshAsync({ refreshToken, clientId, clientSecret }, discovery)
       .then(async (data) => {
+        // a server may keep the refresh token and leave it out of the response
+        data.refreshToken ??= refreshToken;
         accessTokenRef.current = data.accessToken;
         refreshTokenRef.current = data.refreshToken;
 
@@ -229,9 +247,14 @@ export default function AuthProvider({ children }: Readonly<{ children: React.Re
       .catch((err) => {
         console.error(err);
 
-        // stop the shared api from refreshing again with the dead token while logging out
+        // offline, timeout or 5xx (a Spring error body also has `error`, so it is a TokenError too): keep the tokens
+        // so the next tick, 401 or reconnect tries again
+        if (!(err instanceof TokenError && err.code === 'invalid_grant')) throw err;
+
+        // the refresh token is dead: nobody may use it again while the logout sheet is up
+        refreshTokenRef.current = undefined;
         setAuthHandlers(null);
-        logoutRef.current();
+        logoutRef.current().catch(console.error);
 
         throw err;
       });

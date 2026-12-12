@@ -1,4 +1,5 @@
 import { Alert, Modal, Pressable, Text, View } from 'react-native';
+import { useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import * as Clipboard from 'expo-clipboard';
@@ -27,6 +28,7 @@ export default function MessageActionsSheet({ message, mine, onClose }: Readonly
   const setEditing = useStore((s) => s.setEditing);
 
   // hooks
+  const reduceMotion = useReducedMotion();
   const { t } = useTranslation();
   const colors = useIconColors();
   const insets = useSafeAreaInsets();
@@ -90,7 +92,7 @@ export default function MessageActionsSheet({ message, mine, onClose }: Readonly
   );
 
   return (
-    <Modal visible transparent animationType="slide" onRequestClose={onClose}>
+    <Modal visible transparent animationType={reduceMotion ? 'none' : 'slide'} onRequestClose={onClose}>
       <Pressable
         className="flex-1 bg-black/30"
         accessibilityRole="button"

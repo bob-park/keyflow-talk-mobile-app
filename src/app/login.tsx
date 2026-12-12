@@ -68,6 +68,8 @@ export default function LoginPage() {
         })
         .catch((err) => {
           console.error(err);
+          // 버튼을 다시 쓸 수 있게 한다: 그대로 두면 "로그인 중" 에 멈춰 앱을 껐다 켜야 했다
+          setIsLoggingIn(false);
         });
     }
   }, [response]);

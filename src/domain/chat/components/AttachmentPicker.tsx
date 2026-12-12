@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 
 import { Alert, Modal, Platform, Pressable, Text, View } from 'react-native';
+import { useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import * as DocumentPicker from 'expo-document-picker';
@@ -74,6 +75,7 @@ export default function AttachmentPicker({ onPick }: Readonly<{ onPick: (files: 
   const [open, setOpen] = useState<boolean>(false);
 
   // hooks
+  const reduceMotion = useReducedMotion();
   const { t } = useTranslation();
   const colors = useIconColors();
   const insets = useSafeAreaInsets();
@@ -135,7 +137,7 @@ export default function AttachmentPicker({ onPick }: Readonly<{ onPick: (files: 
       <Modal
         visible={open}
         transparent
-        animationType="slide"
+        animationType={reduceMotion ? 'none' : 'slide'}
         onRequestClose={() => setOpen(false)}
         onDismiss={() => {
           const source = chosenRef.current;

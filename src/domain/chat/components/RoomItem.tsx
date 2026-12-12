@@ -73,7 +73,7 @@ export default function RoomItem({ view, now, time, onPress, onLongPress }: Read
           </Text>
           {badge && (
             <View
-              className={cx('bg-accent dark:bg-accent-dark h-4 min-w-4 rounded-full px-1.5', muted && 'opacity-45')}
+              className={cx('bg-accent dark:bg-accent-dark min-h-4 min-w-4 rounded-full px-1.5', muted && 'opacity-45')}
             >
               <Text className="text-on-accent dark:text-on-accent-dark text-center text-[10px] leading-4 font-semibold">
                 {badge}

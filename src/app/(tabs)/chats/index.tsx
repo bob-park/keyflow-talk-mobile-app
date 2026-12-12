@@ -130,7 +130,7 @@ export default function Chats() {
         </Pressable>
       </View>
 
-      <View className="bg-bubble-in dark:bg-bubble-in-dark rounded-element mx-4 mt-1 mb-1 h-10 flex-row items-center gap-2 px-3">
+      <View className="bg-bubble-in dark:bg-bubble-in-dark rounded-element mx-4 mt-1 mb-1 min-h-10 flex-row items-center gap-2 px-3">
         <Icon name="search" size={15} color={mutedColor} />
         <TextInput
           className="text-content dark:text-content-dark flex-1 text-sm"

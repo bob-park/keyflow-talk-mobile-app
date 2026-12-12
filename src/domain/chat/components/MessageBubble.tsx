@@ -65,9 +65,24 @@ export default function MessageBubble({
       ? 'text-on-accent dark:text-on-accent-dark'
       : 'text-content dark:text-content-dark';
 
+  const parts = message.deleted || files ? [] : splitLinks(text);
+  const links = parts.filter((part) => part.kind === 'link').map((part) => part.value);
+  // 말풍선이 하나의 VoiceOver 요소라 안쪽 인용·링크는 따로 닿지 않는다: 말풍선의 동작으로 연다
+  const a11yActions = [
+    ...(hasActions ? [{ name: 'longpress', label: t('chat.messageActions') }] : []),
+    ...(reply ? [{ name: 'jump', label: t('chat.jumpToOriginal') }] : []),
+    ...links.map((url, i) => ({ name: `link-${i}`, label: url })),
+  ];
+
   // handle
   const openLink = (url: string) => {
     if (isHttpUrl(url)) Linking.openURL(url).catch(() => undefined);
+  };
+
+  const handleAccessibilityAction = (actionName: string) => {
+    if (actionName === 'longpress') onActions(message);
+    else if (actionName === 'jump' && reply) onJump(reply.id);
+    else if (actionName.startsWith('link-')) openLink(links[Number(actionName.slice(5))]);
   };
 
   return (
@@ -89,10 +104,12 @@ export default function MessageBubble({
                 tail && (mine ? 'rounded-br-[4px]' : 'rounded-tl-[4px]'),
               ],
         )}
+        // 파일 말풍선은 묶지 않는다: 사진·파일 행이 각자 열기/공유와 길게 누르기 동작을 가진 VoiceOver 요소가 된다
+        accessible={files ? false : undefined}
         disabled={!hasActions}
         accessibilityHint={hasActions ? t('chat.messageActions') : undefined}
-        accessibilityActions={hasActions ? [{ name: 'longpress', label: t('chat.messageActions') }] : undefined}
-        onAccessibilityAction={() => onActions(message)}
+        accessibilityActions={!files && a11yActions.length > 0 ? a11yActions : undefined}
+        onAccessibilityAction={(e) => handleAccessibilityAction(e.nativeEvent.actionName)}
         onLongPress={() => onActions(message)}
       >
         {reply && <ReplyQuote reply={reply} mine={mine && !files} onJump={onJump} />}
@@ -107,7 +124,7 @@ export default function MessageBubble({
           <Text key={message.lastModifiedDate} className={cx('text-sm leading-5', textClass)} selectable={false}>
             {message.deleted
               ? text
-              : splitLinks(text).map((part, i) =>
+              : parts.map((part, i) =>
                   part.kind === 'link' ? (
                     <Text
                       key={i}

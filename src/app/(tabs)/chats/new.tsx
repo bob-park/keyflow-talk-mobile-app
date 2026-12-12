@@ -140,7 +140,7 @@ export default function NewChat() {
         </View>
         <TextInput
           className={cx(
-            'bg-bubble-in dark:bg-bubble-in-dark rounded-element text-content dark:text-content-dark mt-1 h-11 px-3 text-sm',
+            'bg-bubble-in dark:bg-bubble-in-dark rounded-element text-content dark:text-content-dark mt-1 min-h-11 px-3 text-sm',
             titleError && 'border-error dark:border-error-dark border',
           )}
           value={typedTitle}

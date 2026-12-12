@@ -178,8 +178,9 @@ export default function FloatingTabBar({
                 position: 'absolute',
                 left: PADDING,
                 top: PADDING,
+                // 높이 대신 위아래 고정: 큰 글자로 탭이 커져도 표시가 탭을 덮는다
+                bottom: PADDING,
                 width: itemWidth,
-                height: ITEM_HEIGHT,
                 borderRadius: ITEM_HEIGHT / 2,
                 backgroundColor: isDark ? '#ffffff1f' : '#0000000f',
               },
@@ -195,7 +196,7 @@ export default function FloatingTabBar({
               <TouchableOpacity
                 key={route.key}
                 className="items-center justify-center gap-0.5 rounded-full"
-                style={{ width: itemWidth, height: ITEM_HEIGHT }}
+                style={{ width: itemWidth, minHeight: ITEM_HEIGHT }}
                 accessibilityRole="tab"
                 accessibilityState={{ selected: focused }}
                 accessibilityLabel={options.title}

@@ -155,7 +155,7 @@ export default function UserPicker({
         </ScrollView>
       )}
 
-      <View className="bg-bubble-in dark:bg-bubble-in-dark rounded-element h-10 flex-row items-center gap-2 px-3">
+      <View className="bg-bubble-in dark:bg-bubble-in-dark rounded-element min-h-10 flex-row items-center gap-2 px-3">
         <Icon name="search" size={15} color={colors.muted} />
         <TextInput
           className="text-content dark:text-content-dark flex-1 text-sm"

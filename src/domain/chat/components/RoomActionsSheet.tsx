@@ -1,4 +1,5 @@
 import { Alert, Modal, Pressable, Text, View } from 'react-native';
+import { useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useToggleMute } from '@/domain/chat/queries/members';
@@ -22,6 +23,7 @@ interface RoomActionsSheetProps {
 /** 방을 길게 누르면 아래에서 올라오는 메뉴: 고정, 알림 끄기/켜기, 나가기(방장은 삭제) */
 export default function RoomActionsSheet({ view, onClose, onGone }: Readonly<RoomActionsSheetProps>) {
   // hooks
+  const reduceMotion = useReducedMotion();
   const { t } = useTranslation();
   const { colorScheme } = useColorScheme();
   const insets = useSafeAreaInsets();
@@ -102,7 +104,7 @@ export default function RoomActionsSheet({ view, onClose, onGone }: Readonly<Roo
   );
 
   return (
-    <Modal visible transparent animationType="slide" onRequestClose={onClose}>
+    <Modal visible transparent animationType={reduceMotion ? 'none' : 'slide'} onRequestClose={onClose}>
       <Pressable
         className="flex-1 bg-black/30"
         accessibilityRole="button"

@@ -21,6 +21,9 @@ const SCREEN_MARGIN = 16;
 const ITEM_HEIGHT = 56;
 const GAP = 4;
 const PADDING = 6;
+export const TAB_BAR_HEIGHT = ITEM_HEIGHT + PADDING * 2;
+// 홈 표시줄이 없는 기기에서 화면 아래와 띄우는 간격
+export const TAB_BAR_BOTTOM_MIN = 16;
 // 선택 표시가 탭 바 밖으로 나가지 않게 한다: 목표 지점을 지나쳐 튀지 않고(overshootClamping),
 // 늘어날 때는 바 가장자리 쪽이 막히면 안쪽으로만 늘어난다
 const SLIDE_SPRING = { damping: 18, stiffness: 220, mass: 0.9, overshootClamping: true };
@@ -138,7 +141,7 @@ export default function FloatingTabBar({
   return (
     <View
       className="absolute inset-x-0 items-center"
-      style={{ bottom: Math.max(insets.bottom, 16) }}
+      style={{ bottom: Math.max(insets.bottom, TAB_BAR_BOTTOM_MIN) }}
       pointerEvents="box-none"
     >
       <View

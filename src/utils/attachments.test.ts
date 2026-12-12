@@ -24,6 +24,7 @@ import {
   progressFor,
   slotsExpireIn,
   splitAttachments,
+  uploadOutcome,
   uploadPercent,
 } from './attachments.ts';
 import { toServerDate } from './relativeTime.ts';
@@ -324,4 +325,12 @@ test('markUploads: server copies of running or partly failed FILE sends; drafts 
   assert.equal(out[4], other);
   const list = [running];
   assert.equal(markUploads(list, {}), list);
+});
+
+test('uploadOutcome: ok, update with the counts of what arrived, or delete when nothing did (DESK upload.rs)', () => {
+  const names = ['a.png', 'b.pdf', 'c.mp4'];
+  assert.deepEqual(uploadOutcome(names, []), { kind: 'ok' });
+  assert.deepEqual(uploadOutcome(names, [1]), { kind: 'update', files: { mediaCount: 2, fileCount: 0 } });
+  assert.deepEqual(uploadOutcome(names, [0, 2]), { kind: 'update', files: { mediaCount: 0, fileCount: 1 } });
+  assert.deepEqual(uploadOutcome(names, [0, 1, 2]), { kind: 'delete' });
 });

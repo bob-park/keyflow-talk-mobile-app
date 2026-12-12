@@ -49,7 +49,7 @@ test('모든 파일을 순서대로 register→put→complete', async () => {
     'complete a3',
   ]);
   assert.deepEqual(progress, ['0 a1 10/10', '1 a2 10/10', '2 a3 10/10']);
-  assert.deepEqual(result, { failed: [] });
+  assert.deepEqual(result, { failed: [], failedAt: [] });
 });
 
 test('중간 파일 실패 시 그 첨부만 삭제하고 나머지는 계속', async () => {
@@ -64,7 +64,7 @@ test('중간 파일 실패 시 그 첨부만 삭제하고 나머지는 계속', 
   assert.equal(calls.filter((c) => c.startsWith('remove')).length, 1);
   assert.ok(calls.includes('complete a3'));
   assert.ok(!calls.includes('complete a2'));
-  assert.deepEqual(result, { failed: ['b.pdf'] });
+  assert.deepEqual(result, { failed: ['b.pdf'], failedAt: [1] });
 });
 
 test('register 실패면 remove 없이 failed 에 이름', async () => {
@@ -75,7 +75,7 @@ test('register 실패면 remove 없이 failed 에 이름', async () => {
   });
   const result = await uploadFiles(deps, [file('a.png')], () => undefined);
   assert.ok(!calls.some((c) => c.startsWith('remove')));
-  assert.deepEqual(result, { failed: ['a.png'] });
+  assert.deepEqual(result, { failed: ['a.png'], failedAt: [0] });
 });
 
 test('complete 실패도 그 첨부를 삭제한다; 삭제가 실패해도 다음 파일은 계속', async () => {
@@ -92,5 +92,5 @@ test('complete 실패도 그 첨부를 삭제한다; 삭제가 실패해도 다�
   const result = await uploadFiles(deps, files.slice(0, 2), () => undefined);
   assert.ok(calls.includes('remove a1'));
   assert.ok(calls.includes('complete a2'));
-  assert.deepEqual(result, { failed: ['a.png'] });
+  assert.deepEqual(result, { failed: ['a.png'], failedAt: [0] });
 });

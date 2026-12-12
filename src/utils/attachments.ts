@@ -250,6 +250,19 @@ export function mergePaths(cur: string[], added: string[]): string[] {
   return [...cur, ...added.filter((p) => !cur.includes(p))];
 }
 
+/**
+ * What a FILE message needs once its uploads ran (DESK `send_file_message`): nothing; its `metadata.files` cut to what
+ * arrived, so no client keeps a place for a file that won't come; or deleting, when nothing arrived (an empty bubble).
+ */
+export function uploadOutcome(
+  names: string[],
+  failedAt: number[],
+): { kind: 'ok' } | { kind: 'update'; files: FileCounts } | { kind: 'delete' } {
+  if (failedAt.length === 0) return { kind: 'ok' };
+  const sent = names.filter((_, i) => !failedAt.includes(i));
+  return sent.length === 0 ? { kind: 'delete' } : { kind: 'update', files: fileCounts(sent) };
+}
+
 /** Per `clientId`, how its latest FILE send stands: still running, or done with `files` failed (what a retry resends). */
 export type UploadStates = Record<string, { pending: true } | { pending: false; files: LocalFile[] }>;
 

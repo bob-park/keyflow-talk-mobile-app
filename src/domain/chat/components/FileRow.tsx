@@ -33,10 +33,12 @@ interface FileRowProps {
   busy?: boolean;
   /** Only a COMPLETED file can be shared. */
   onShare?: (attachment: Attachment) => void;
+  /** The message's long-press menu. */
+  onLongPress?: () => void;
 }
 
 /** A file or video: badge, name, size (or upload progress), and a share button once it is uploaded. */
-export default function FileRow({ attachment: a, progress, busy, onShare }: Readonly<FileRowProps>) {
+export default function FileRow({ attachment: a, progress, busy, onShare, onLongPress }: Readonly<FileRowProps>) {
   // hooks
   const { t } = useTranslation();
   const colors = useIconColors();
@@ -50,7 +52,7 @@ export default function FileRow({ attachment: a, progress, busy, onShare }: Read
   return (
     <Pressable
       className="border-divider dark:border-divider-dark bg-surface dark:bg-surface-dark rounded-element w-[240px] max-w-full flex-row items-center gap-3 overflow-hidden border p-2.5 active:opacity-70"
-      disabled={!done || !onShare || busy}
+      disabled={(!done || !onShare || busy) && !onLongPress}
       accessibilityRole="button"
       accessibilityLabel={
         done
@@ -59,7 +61,10 @@ export default function FileRow({ attachment: a, progress, busy, onShare }: Read
       }
       accessibilityState={{ disabled: !done, busy }}
       accessibilityValue={!done && percent !== null ? { min: 0, max: 100, now: percent } : undefined}
-      onPress={() => onShare?.(a)}
+      onPress={() => done && !busy && onShare?.(a)}
+      onLongPress={onLongPress}
+      accessibilityActions={onLongPress ? [{ name: 'longpress', label: t('chat.messageActions') }] : undefined}
+      onAccessibilityAction={onLongPress}
     >
       <View className={cx('rounded-inner size-10 items-center justify-center', BADGE_BG[badge.kind])}>
         <Text className={cx('text-[10px] font-bold', BADGE_TEXT[badge.kind])}>{badge.label}</Text>

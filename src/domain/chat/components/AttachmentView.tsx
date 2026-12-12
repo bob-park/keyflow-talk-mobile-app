@@ -22,7 +22,14 @@ const NO_PROGRESS: UploadProgressMap = {};
  * A FILE message's body: photo grid, then file rows (videos too). Server messages load their attachments with
  * `useMessageDetail`; an optimistic draft shows its own, over the picked files.
  */
-export default function AttachmentView({ message, mine }: Readonly<{ message: ChatMessage; mine: boolean }>) {
+interface AttachmentViewProps {
+  message: ChatMessage;
+  mine: boolean;
+  /** The message's long-press menu: the tiles and rows take the touch, so they pass a long press on. */
+  onLongPress?: () => void;
+}
+
+export default function AttachmentView({ message, mine, onLongPress }: Readonly<AttachmentViewProps>) {
   // store
   const clientId = message.metadata?.clientId ?? '';
   const progress = useStore((s) => s.uploads[clientId] ?? NO_PROGRESS);
@@ -85,10 +92,18 @@ export default function AttachmentView({ message, mine }: Readonly<{ message: Ch
           localUriOf={localUriOf}
           progressOf={progressOf}
           onOpen={handleOpen}
+          onLongPress={onLongPress}
         />
       )}
       {files.map((a) => (
-        <FileRow key={a.id} attachment={a} progress={progressOf(a)} busy={sharingId === a.id} onShare={share} />
+        <FileRow
+          key={a.id}
+          attachment={a}
+          progress={progressOf(a)}
+          busy={sharingId === a.id}
+          onShare={share}
+          onLongPress={onLongPress}
+        />
       ))}
       {Array.from({ length: slots.files }, (_, i) => (
         <View

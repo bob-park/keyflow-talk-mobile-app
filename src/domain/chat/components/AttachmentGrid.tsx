@@ -18,6 +18,7 @@ interface AttachmentGridProps {
   progressOf: (a: Attachment) => { sent: number; total: number } | undefined;
   /** `index` counts completed photos only. */
   onOpen: (index: number) => void;
+  onLongPress?: () => void;
 }
 
 /**
@@ -30,6 +31,7 @@ export default function AttachmentGrid({
   localUriOf,
   progressOf,
   onOpen,
+  onLongPress,
 }: Readonly<AttachmentGridProps>) {
   // hooks
   const { t } = useTranslation();
@@ -53,7 +55,8 @@ export default function AttachmentGrid({
               'bg-bubble-in dark:bg-bubble-in-dark items-center justify-center overflow-hidden active:opacity-80',
               single ? 'h-[180px] w-[240px]' : shown === 3 && i === 2 ? 'h-[120px] w-[243px]' : 'size-[120px]',
             )}
-            disabled={!done}
+            // Not `disabled`: an uploading tile still takes a long press for the message menu.
+            disabled={!done && !onLongPress}
             accessibilityRole={done ? 'imagebutton' : 'image'}
             accessibilityLabel={
               !a
@@ -64,7 +67,10 @@ export default function AttachmentGrid({
                     ? t('chat.openPhotoMore', { name: a.originalFilename, n: extra })
                     : t('chat.openPhoto', { name: a.originalFilename })
             }
-            onPress={() => a && onOpen(completed.indexOf(a))}
+            onPress={() => a && done && onOpen(completed.indexOf(a))}
+            onLongPress={onLongPress}
+            accessibilityActions={onLongPress ? [{ name: 'longpress', label: t('chat.messageActions') }] : undefined}
+            onAccessibilityAction={onLongPress}
           >
             {uri && (
               <Image

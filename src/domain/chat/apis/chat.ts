@@ -73,8 +73,13 @@ export async function sendMessage(roomId: string, req: SendMessage) {
   return withMessageNulls(await api.post(`${roomUrl(roomId)}/messages/send`, { json: req }).json<ChatMessage>());
 }
 
-/** `metadata` is the message's current one, resent so the edit keeps it. */
-export async function updateMessage(roomId: string, id: string, contents: string, metadata: ChatMessage['metadata']) {
+/** `metadata` is the message's current one, resent so the edit keeps it. A FILE message's `contents` is `null`. */
+export async function updateMessage(
+  roomId: string,
+  id: string,
+  contents: string | null,
+  metadata: ChatMessage['metadata'],
+) {
   // Like DESK, metadata is left out when the message has none.
   const json = metadata ? { contents, metadata } : { contents };
   return withMessageNulls(await api.put(messageUrl(roomId, id), { json }).json<ChatMessage>());

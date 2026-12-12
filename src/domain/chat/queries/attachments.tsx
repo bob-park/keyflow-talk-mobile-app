@@ -12,10 +12,12 @@ import type { DefaultError, InfiniteData } from '@tanstack/react-query';
 import {
   completeAttachment,
   deleteAttachment,
+  deleteMessage,
   getAttachment,
   getMessage,
   registerAttachment,
   sendMessage,
+  updateMessage,
 } from '@/domain/chat/apis/chat';
 import type { Attachment, ChatMessage, LocalFile } from '@/domain/chat/apis/chat.dto';
 import { uploadFiles } from '@/domain/chat/apis/upload';
@@ -28,10 +30,11 @@ import {
   sendKey,
 } from '@/domain/chat/queries/messages';
 import { useStore } from '@/shared/store/rootStore';
-import { URL_TTL_MS, attachmentPollInterval, optimisticFileMessage } from '@/utils/attachments';
+import { URL_TTL_MS, attachmentPollInterval, optimisticFileMessage, uploadOutcome } from '@/utils/attachments';
 import type { UploadStates } from '@/utils/attachments';
 import { isSending, mergeMessage, retryMessage } from '@/utils/messages';
 import type { SendAttempt } from '@/utils/messages';
+import { parseReplyTo } from '@/utils/reply';
 import type { ReplyTo } from '@/utils/reply';
 
 import { useTranslation } from 'react-i18next';
@@ -77,13 +80,15 @@ async function putFile(uploadUrl: string, file: LocalFile, onProgress: (sent: nu
   if (res.status < 200 || res.status >= 300) throw new Error(`upload rejected: ${res.status}`);
 }
 
-/** Some files of a FILE message didn't upload. The message itself went out: `message` is its server copy. */
+/**
+ * Some files of a FILE message didn't upload. `sent`: the message that kept the rest (its counts cut to them), or
+ * none when none arrived and the message was deleted. `files`: what failed, what a retry resends.
+ */
 export class UploadFailedError extends Error {
-  public readonly sent: ChatMessage;
-  /** The files that failed: what a retry resends. */
+  public readonly sent: ChatMessage | undefined;
   public readonly files: LocalFile[];
 
-  public constructor(sent: ChatMessage, files: LocalFile[]) {
+  public constructor(sent: ChatMessage | undefined, files: LocalFile[]) {
     super('upload failed');
     this.sent = sent;
     this.files = files;
@@ -92,8 +97,9 @@ export class UploadFailedError extends Error {
 
 /**
  * Sends picked files as one FILE message (DESK `useSendMessage`'s file branch): the draft shows at once, the message
- * goes out, then each file registers, uploads and completes. Files that fail are deleted from it and the message is
- * shown failed; a retry uploads only those into the same message. Shares `sendKey` with text sends.
+ * goes out, then each file registers, uploads and completes. As DESK `send_file_message`: when some fail, the message
+ * keeps the rest with its `metadata.files` cut to them and shows failed; when all fail, it is deleted and the draft
+ * shows failed. A retry sends the failed files as a new FILE message. Shares `sendKey` with text sends.
  */
 export function useSendFiles(roomId: string) {
   // store
@@ -124,11 +130,8 @@ export function useSendFiles(roomId: string) {
     mutationFn: async (draft) => {
       const clientId = draft.metadata?.clientId ?? '';
       const files = draft.localFiles ?? [];
-      // A retry after some files failed goes into the message that already went out.
-      const sent = draft.id.startsWith('tmp-')
-        ? await sendMessage(roomId, { type: 'FILE', contents: null, metadata: draft.metadata })
-        : draft;
-      const { failed } = await uploadFiles(
+      const sent = await sendMessage(roomId, { type: 'FILE', contents: null, metadata: draft.metadata });
+      const { failedAt } = await uploadFiles(
         {
           register: (f) =>
             registerAttachment(roomId, sent.id, { originalFilename: f.name, fileSize: f.size, mimeType: f.mimeType }),
@@ -140,13 +143,24 @@ export function useSendFiles(roomId: string) {
         (attachmentIndex, attachmentId, sentBytes, total) =>
           setUploadProgress({ clientId, attachmentIndex, attachmentId, sent: sentBytes, total }),
       );
-      // shortcut: failed files are matched by name, so two picked files with one name both retry; fine for picks.
-      if (failed.length > 0)
-        throw new UploadFailedError(
-          sent,
-          files.filter((f) => failed.includes(f.name)),
-        );
-      return getMessage(roomId, sent.id);
+      const failedFiles = files.filter((_, i) => failedAt.includes(i));
+      const outcome = uploadOutcome(
+        files.map((f) => f.name),
+        failedAt,
+      );
+      if (outcome.kind === 'delete') {
+        // Left behind, it would be an empty bubble for everyone (DESK logs and goes on too).
+        await deleteMessage(roomId, sent.id).catch(() => undefined);
+        throw new UploadFailedError(undefined, failedFiles);
+      }
+      if (outcome.kind === 'update') {
+        const metadata = { ...sent.metadata, files: outcome.files };
+        // Counts not corrected leave places on other clients for 30 minutes at most (`missingSlots`).
+        const updated = await updateMessage(roomId, sent.id, null, metadata).catch(() => sent);
+        throw new UploadFailedError(updated, failedFiles);
+      }
+      // Every file is up: the message went out, so a failed read must not show it unsent (a retry would send it twice).
+      return getMessage(roomId, sent.id).catch(() => sent);
     },
     // shortcut: attempts (small) stay for the session so a failed draft survives leaving the room; prune if sessions run for weeks.
     gcTime: Infinity,
@@ -157,19 +171,25 @@ export function useSendFiles(roomId: string) {
     },
     onSuccess: (sent) => {
       putInFirstPage(sent);
-      // Every attachment is COMPLETED now; don't wait for the next poll to show it.
-      queryClient.setQueryData(messageDetailKey(roomId, sent.id), sent);
+      // Every attachment is COMPLETED now; don't wait for the next poll to show it. Without them (the read failed),
+      // the detail loads on its own.
+      if (sent.attachments.length > 0) queryClient.setQueryData(messageDetailKey(roomId, sent.id), sent);
     },
-    onError: (err, draft) => {
+    onError: (err) => {
       if (!(err instanceof UploadFailedError)) {
         onFailure(err, roomId);
         return;
       }
       Alert.alert(t('chat.uploadFailed', { names: err.files.map((f) => f.name).join(', ') }));
-      // The server copy replaces the draft (same clientId) and `markUploads` shows it failed. A retry's draft already
-      // is that copy (with client-only flags), so it isn't put back.
-      if (draft.id.startsWith('tmp-')) putInFirstPage(err.sent);
-      queryClient.invalidateQueries({ queryKey: messageDetailKey(roomId, err.sent.id) }).catch(() => undefined);
+      // Some arrived: their message replaces the draft (same clientId), and `markUploads` shows it failed. None did:
+      // the draft stays, failed.
+      if (err.sent) {
+        putInFirstPage(err.sent);
+        queryClient.invalidateQueries({ queryKey: messageDetailKey(roomId, err.sent.id) }).catch(() => undefined);
+      } else {
+        // A read meanwhile may hold the deleted message, which would hide the draft (same clientId).
+        queryClient.invalidateQueries({ queryKey: messagesQueryKey(roomId) }).catch(() => undefined);
+      }
     },
     onSettled: (_data, _err, draft) => clearUpload(draft.metadata?.clientId ?? ''),
   });
@@ -177,15 +197,25 @@ export function useSendFiles(roomId: string) {
   return {
     send: (files: LocalFile[], replyTo?: ReplyTo | null) =>
       mutate(optimisticFileMessage(roomId, myId, files, randomUUID(), new Date(), replyTo)),
-    /** Resends a failed FILE draft, or only the failed files of a server copy `markUploads` marked. */
+    /**
+     * A failed draft (nothing arrived) is sent again whole. A message `markUploads` marked failed keeps what arrived;
+     * its failed files go out as a new FILE message.
+     */
     retry: (failed: ChatMessage) => {
+      const clientId = failed.metadata?.clientId ?? failed.id;
       // Read the live cache, not a render snapshot, so a quick second tap sees the first attempt.
-      const attempts = queryClient
+      const drafts = queryClient
         .getMutationCache()
         .findAll({ mutationKey: sendKey(roomId) })
         .map((m) => ({ draft: m.state.variables as ChatMessage, status: m.state.status }));
-      if (isSending(attempts, failed.metadata?.clientId ?? failed.id)) return;
-      mutate(retryMessage(failed));
+      if (failed.id.startsWith('tmp-')) {
+        if (!isSending(drafts, clientId)) mutate(retryMessage(failed));
+        return;
+      }
+      if (drafts.some((a) => a.draft.retryOf === clientId)) return;
+      const replyTo = parseReplyTo(failed.metadata);
+      const files = failed.localFiles ?? [];
+      mutate({ ...optimisticFileMessage(roomId, myId, files, randomUUID(), new Date(), replyTo), retryOf: clientId });
     },
   };
 }
@@ -206,11 +236,14 @@ export function useUploadStates(roomId: string): UploadStates {
     for (const a of attempts) {
       const clientId = a.draft.metadata?.clientId;
       if (!clientId) continue;
-      // The latest attempt wins, as in `withDrafts`.
+      // The latest attempt wins, as in `withDrafts`; a retry's new message takes over its original's failed files.
       delete states[clientId];
+      if (a.draft.retryOf) delete states[a.draft.retryOf];
       if (a.draft.type !== 'FILE') continue;
       if (a.status === 'pending') states[clientId] = { pending: true };
-      else if (a.error instanceof UploadFailedError) states[clientId] = { pending: false, files: a.error.files };
+      else if (a.error instanceof UploadFailedError && a.error.sent) {
+        states[clientId] = { pending: false, files: a.error.files };
+      }
     }
     return states;
   }, [attempts]);

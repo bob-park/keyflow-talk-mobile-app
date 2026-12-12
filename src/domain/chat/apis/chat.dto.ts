@@ -59,6 +59,8 @@ export interface ChatMessage {
   failed?: boolean;
   /** Client-only: the files an optimistic FILE message is uploading, kept so a retry can resend them. */
   localFiles?: LocalFile[];
+  /** Client-only: a FILE draft resending the failed files of the message with this `clientId`. */
+  retryOf?: string;
 }
 
 /** A file picked on the device, before upload. */

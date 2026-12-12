@@ -11,14 +11,16 @@ export interface UploadDeps {
 
 /**
  * Registers, uploads and completes each file in order (DESK `upload.rs`). A failed file doesn't stop the rest: once
- * registered its attachment is deleted, so no client shows it uploading forever, and its name goes in `failed`.
+ * registered its attachment is deleted, so no client shows it uploading forever, and its name goes in `failed`, its index in `failedAt`.
  */
 export async function uploadFiles(
   deps: UploadDeps,
   files: LocalFile[],
   onProgress: (index: number, attachmentId: string, sent: number, total: number) => void,
-): Promise<{ failed: string[] }> {
+): Promise<{ failed: string[]; failedAt: number[] }> {
   const failed: string[] = [];
+  // Indexes too (DESK `failed_at`): names can repeat.
+  const failedAt: number[] = [];
   for (const [index, file] of files.entries()) {
     let attachmentId: string | null = null;
     try {
@@ -29,8 +31,9 @@ export async function uploadFiles(
       await deps.complete(id);
     } catch {
       failed.push(file.name);
+      failedAt.push(index);
       if (attachmentId !== null) await deps.remove(attachmentId).catch(() => undefined);
     }
   }
-  return { failed };
+  return { failed, failedAt };
 }

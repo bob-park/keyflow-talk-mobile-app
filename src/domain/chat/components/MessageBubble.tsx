@@ -97,7 +97,11 @@ export default function MessageBubble({
       >
         {reply && <ReplyQuote reply={reply} mine={mine && !files} onJump={onJump} />}
         {files ? (
-          <AttachmentView message={message} mine={mine} />
+          <AttachmentView
+            message={message}
+            mine={mine}
+            onLongPress={hasActions ? () => onActions(message) : undefined}
+          />
         ) : (
           // 수정되면 새로 그린다: 안쪽 Text(수정됨)가 붙어도 폭을 다시 재지 않아 글이 잘렸다
           <Text key={message.lastModifiedDate} className={cx('text-sm leading-5', textClass)} selectable={false}>

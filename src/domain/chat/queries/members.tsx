@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 
 import { Alert } from 'react-native';
 
-import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { queryOptions, useIsMutating, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { DefaultError, QueryClient } from '@tanstack/react-query';
 
 import { inviteMember, kickMember, listMembers, markRead, updateMember } from '@/domain/chat/apis/chat';
@@ -96,19 +96,25 @@ export function useToggleMute(roomId: string) {
   const onFailure = useChatFailure();
 
   // queries
+  const mutationKey = ['chat', 'mute', roomId];
   const { mutate } = useMutation<ChatMember, DefaultError, ChatMember>({
+    mutationKey,
     mutationFn: (me) => updateMember(roomId, me.id, !me.muted),
     // `updateMember` reads then writes the member (DESK held a per-member lock): run one toggle at a time.
     scope: { id: `mute-${roomId}` },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: membersQueryKey(roomId) });
-      // The room list reads my mute from the room itself.
-      queryClient.invalidateQueries({ queryKey: ['chat', 'rooms'] });
-    },
+    // Returned, so the toggle stays pending until `me.muted` is fresh: a toggle from a stale `me` would be a no-op.
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: membersQueryKey(roomId) }),
+        // The room list reads my mute from the room itself.
+        queryClient.invalidateQueries({ queryKey: ['chat', 'rooms'] }),
+      ]),
     onError: (err) => onFailure(err, roomId),
   });
+  // Across hook instances: the sheet that started the toggle may be closed and reopened.
+  const pending = useIsMutating({ mutationKey }) > 0;
 
-  return { toggleMute: mutate };
+  return { toggleMute: mutate, isLoading: pending };
 }
 
 /**

@@ -12,10 +12,13 @@ interface RoomHeaderProps {
   /** 방에 남아 있는 멤버 수; 불러오기 전엔 `undefined` */
   memberCount: number | undefined;
   onBack: () => void;
+  onMembers: () => void;
+  /** 방 메뉴; 내 멤버를 알기 전엔 없다 */
+  onMore?: () => void;
 }
 
-/** 대화방 위 띠: 뒤로, 방 이름, 다시 연결 중 표시, 멤버 수 */
-export default function RoomHeader({ title, memberCount, onBack }: Readonly<RoomHeaderProps>) {
+/** 대화방 위 띠: 뒤로, 방 이름, 다시 연결 중 표시, 멤버(수), 방 메뉴 */
+export default function RoomHeader({ title, memberCount, onBack, onMembers, onMore }: Readonly<RoomHeaderProps>) {
   // store
   const connection = useStore((s) => s.connection);
 
@@ -26,7 +29,7 @@ export default function RoomHeader({ title, memberCount, onBack }: Readonly<Room
 
   return (
     <View
-      className="border-content/10 dark:border-content-dark/10 flex-row items-center gap-1 border-b pr-3 pb-1"
+      className="border-content/10 dark:border-content-dark/10 flex-row items-center gap-1 border-b pr-1 pb-1"
       style={{ paddingTop: insets.top }}
     >
       <Pressable
@@ -53,15 +56,30 @@ export default function RoomHeader({ title, memberCount, onBack }: Readonly<Room
           </Text>
         </View>
       )}
-      {memberCount !== undefined && (
-        <View
-          className="ml-auto flex-row items-center gap-1 pl-2"
-          accessible
-          accessibilityLabel={`${t('chat.members')} ${t('chat.memberCount', { count: memberCount })}`}
-        >
-          <Icon name="users" size={16} color={colors.muted} />
+      <Pressable
+        className="ml-auto h-11 min-w-11 flex-row items-center justify-center gap-1 pl-2 active:opacity-60"
+        accessibilityRole="button"
+        accessibilityLabel={
+          memberCount === undefined
+            ? t('chat.members')
+            : `${t('chat.members')} ${t('chat.memberCount', { count: memberCount })}`
+        }
+        onPress={onMembers}
+      >
+        <Icon name="users" size={18} color={colors.muted} />
+        {memberCount !== undefined && (
           <Text className="text-muted dark:text-muted-dark text-xs tabular-nums">{memberCount}</Text>
-        </View>
+        )}
+      </Pressable>
+      {onMore && (
+        <Pressable
+          className="size-11 items-center justify-center active:opacity-60"
+          accessibilityRole="button"
+          accessibilityLabel={t('chat.roomActions')}
+          onPress={onMore}
+        >
+          <Icon name="more" size={20} color={colors.content} />
+        </Pressable>
       )}
     </View>
   );

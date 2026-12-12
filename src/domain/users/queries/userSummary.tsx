@@ -34,7 +34,7 @@ export function useUserSummaries(ids: string[]) {
 }
 
 // shortcut: the server matches hashed names exactly, so partial names find no one; fix it server-side, not here.
-/** Users whose name matches `username`, a server page (25) at a time. Idle until there is something to search. */
+/** Users whose name matches `username` (blank: everyone), a server page (25) at a time. */
 export function useUserSearch(username: string) {
   const { data, isLoading, error, hasNextPage, isFetchingNextPage, fetchNextPage, refetch } = useInfiniteQuery<
     Paged<UserSummary>,
@@ -47,7 +47,6 @@ export function useUserSearch(username: string) {
     queryFn: ({ pageParam }) => searchUsers(username, pageParam),
     initialPageParam: 0,
     getNextPageParam: nextUserPage,
-    enabled: username.trim().length >= 1,
   });
 
   // memorize

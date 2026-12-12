@@ -11,6 +11,7 @@ import type { ChatMessage } from '@/domain/chat/apis/chat.dto';
 import Composer from '@/domain/chat/components/Composer';
 import MessageActionsSheet from '@/domain/chat/components/MessageActionsSheet';
 import MessageList from '@/domain/chat/components/MessageList';
+import RoomActionsSheet from '@/domain/chat/components/RoomActionsSheet';
 import RoomHeader from '@/domain/chat/components/RoomHeader';
 import { membersQuery } from '@/domain/chat/queries/members';
 import { useMessages } from '@/domain/chat/queries/messages';
@@ -28,6 +29,7 @@ export default function ChatRoom() {
   // state
   const [actionsFor, setActionsFor] = useState<ChatMessage | null>(null);
   const [keyboardShown, setKeyboardShown] = useState<boolean>(false);
+  const [menuOpen, setMenuOpen] = useState<boolean>(false);
 
   // store
   const myId = useStore((s) => s.userinfo)?.sub;
@@ -84,6 +86,12 @@ export default function ChatRoom() {
   // handle
   const handleBack = () => (router.canGoBack() ? router.back() : router.replace('/chats'));
 
+  const handleLeave = () => {
+    // 내가 나간 방이다: 사라진 방 알림을 띄우지 않는다
+    goneRef.current = true;
+    handleBack();
+  };
+
   return (
     <KeyboardAvoidingView
       className="bg-surface dark:bg-surface-dark flex-1"
@@ -93,6 +101,8 @@ export default function ChatRoom() {
         title={view?.title ?? ''}
         memberCount={members ? activeMembers(members).length : undefined}
         onBack={handleBack}
+        onMembers={() => router.push({ pathname: '/chats/[roomId]/members', params: { roomId } })}
+        onMore={view?.me ? () => setMenuOpen(true) : undefined}
       />
       <MessageList roomId={roomId} onActions={setActionsFor} />
       <View style={{ paddingBottom: keyboardShown ? 8 : Math.max(insets.bottom, 12) }}>
@@ -105,6 +115,7 @@ export default function ChatRoom() {
           onClose={() => setActionsFor(null)}
         />
       )}
+      {menuOpen && view && <RoomActionsSheet view={view} onClose={() => setMenuOpen(false)} onLeave={handleLeave} />}
     </KeyboardAvoidingView>
   );
 }

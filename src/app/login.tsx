@@ -1,0 +1,113 @@
+import { useContext, useEffect, useState } from 'react';
+
+import { ActivityIndicator, Text, TouchableOpacity, View } from 'react-native';
+
+import { exchangeCodeAsync, useAuthRequest } from 'expo-auth-session';
+import Constants from 'expo-constants';
+import * as WebBrowser from 'expo-web-browser';
+
+import { MaterialIcons } from '@expo/vector-icons';
+
+import SplashLottie from '@/assets/lotties/splash-lottie.json';
+import { AuthContext, discovery, redirectUri } from '@/shared/providers/auth/AuthProvider';
+import delay from '@/utils/delay';
+
+import cx from 'classnames';
+import LottieView from 'lottie-react-native';
+import { useColorScheme } from 'nativewind';
+
+WebBrowser.maybeCompleteAuthSession();
+
+const { clientId, clientSecret } = Constants.expoConfig?.extra?.auth ?? {};
+
+export default function LoginPage() {
+  // context
+  const { onLoggedIn } = useContext(AuthContext);
+
+  // state
+  const [isLoggingIn, setIsLoggingIn] = useState<boolean>(false);
+
+  // hooks
+  const { colorScheme } = useColorScheme();
+  const isDark = colorScheme === 'dark';
+
+  const [request, response, promptAsync] = useAuthRequest(
+    {
+      clientId,
+      clientSecret,
+      scopes: ['openid', 'profile'],
+      redirectUri,
+      responseType: 'code',
+    },
+    discovery,
+  );
+
+  // useEffect
+  useEffect(() => {
+    if (response?.type === 'success') {
+      setIsLoggingIn(true);
+
+      const { code } = response.params;
+
+      exchangeCodeAsync(
+        {
+          clientId,
+          clientSecret,
+          redirectUri,
+          code,
+          extraParams: { code_verifier: request?.codeVerifier || '', grant_type: 'authorization_code' },
+        },
+        discovery,
+      )
+        .then((data) => {
+          onLoggedIn(data);
+        })
+        .then(async () => {
+          await delay(1_000);
+        })
+        .catch((err) => {
+          console.error(err);
+        });
+    }
+  }, [response]);
+
+  return (
+    <View className="bg-body dark:bg-body-dark flex size-full flex-col items-center justify-center gap-10 p-10">
+      <View className="flex flex-col items-center justify-center">
+        <LottieView style={{ width: 150, height: 150 }} source={SplashLottie} autoPlay loop />
+
+        <View className="">
+          <Text className="text-content dark:text-content-dark text-4xl font-semibold">Template Expo App</Text>
+        </View>
+      </View>
+      <View className="w-[80%]">
+        <TouchableOpacity
+          className={cx('rounded-element flex flex-row items-center justify-center gap-2 p-4', {
+            'bg-accent dark:bg-accent-dark': !isLoggingIn,
+            'bg-accent-muted dark:bg-accent-muted-dark': isLoggingIn,
+          })}
+          disabled={isLoggingIn}
+          onPress={() => {
+            // 비공개(ephemeral) 세션: iOS 의 "로그인하려고 합니다" 확인 창이 뜨지 않고,
+            // 브라우저에 로그인 쿠키를 남기지 않아 로그아웃 후에는 항상 다시 인증한다.
+            promptAsync({ preferEphemeralSession: true });
+          }}
+        >
+          {isLoggingIn ? (
+            <ActivityIndicator size="small" color={isDark ? '#ffffff' : '#000000'} />
+          ) : (
+            <MaterialIcons name="login" size={24} color={isDark ? '#111111' : '#ffffff'} />
+          )}
+          <Text
+            className={cx('text-xl font-semibold', {
+              'text-on-accent dark:text-on-accent-dark': !isLoggingIn,
+              'text-content dark:text-content-dark': isLoggingIn,
+            })}
+          >
+            {isLoggingIn ? '로그인 중' : '로그인'}
+          </Text>
+        </TouchableOpacity>
+      </View>
+    </View>
+  );
+}

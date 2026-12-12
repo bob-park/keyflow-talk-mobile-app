@@ -1,0 +1,4 @@
+[tools]
+node = "26"
+yarn = "4.18.1"
+java = "corretto-17"

@@ -1,0 +1,32 @@
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/preflight.css' layer(base);
+@import 'tailwindcss/utilities.css';
+
+@import 'nativewind/theme';
+
+/* Astryx tokens (docs/design/astryx-design.md). `*-dark` 는 `dark:` prefix 와 짝으로 쓴다. */
+@theme {
+  --color-body: #f1f1f1;
+  --color-body-dark: #1b1b1b;
+  --color-surface: #ffffff;
+  --color-surface-dark: #262626;
+
+  --color-accent: #1b1b1b;
+  --color-accent-dark: #f1f1f1;
+  --color-on-accent: #ffffff;
+  --color-on-accent-dark: #111111;
+  --color-accent-muted: #d4d4d4;
+  --color-accent-muted-dark: #474747;
+
+  --color-content: #000000;
+  --color-content-dark: #ffffff;
+  --color-content-secondary: #474747;
+  --color-content-secondary-dark: #9e9e9e;
+
+  --color-divider: #d4d4d4;
+  --color-divider-dark: #525252;
+
+  --radius-inner: 8px;
+  --radius-element: 12px;
+  --radius-container: 16px;
+}

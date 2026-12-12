@@ -4,10 +4,18 @@ import { AppState, type AppStateStatus } from 'react-native';
 
 import { useQueryClient } from '@tanstack/react-query';
 
-import type { ChatMember, ChatMessage, ChatRoom } from '@/domain/chat/apis/chat.dto';
+import type { ChatMember, ChatMessage } from '@/domain/chat/apis/chat.dto';
 import { membersQueryKey } from '@/domain/chat/queries/members';
 import { applyServerMessage, messagesQueryKey, restartFirstLoad } from '@/domain/chat/queries/messages';
-import { nextSocketAction, queueEvent, roomTopics, userQueue } from '@/domain/chat/realtime/events';
+import {
+  isChatMember,
+  isChatMessage,
+  isChatRoom,
+  nextSocketAction,
+  queueEvent,
+  roomTopics,
+  userQueue,
+} from '@/domain/chat/realtime/events';
 import { createChatSocket } from '@/domain/chat/realtime/socket';
 import type { ConnectionState } from '@/domain/chat/store/chat.state';
 import { getAuthHandlers } from '@/shared/api/authHooks';
@@ -139,7 +147,8 @@ export default function useChatEvents() {
     if (!myId) return;
 
     return socket.subscribe(userQueue(myId), (body) => {
-      const room = body as ChatRoom;
+      if (!isChatRoom(body)) return console.warn('realtime: unreadable user queue body');
+      const room = body;
       const event = queueEvent(room);
       if (event.kind === 'message') handlersRef.current.message(room.id, event.message);
       else queryClient.invalidateQueries({ queryKey: ['chat', 'rooms'] });
@@ -151,12 +160,14 @@ export default function useChatEvents() {
     if (!selectedRoomId) return;
 
     const topics = roomTopics(selectedRoomId);
-    const offMessages = socket.subscribe(topics.messages, (body) =>
-      handlersRef.current.message(selectedRoomId, body as ChatMessage),
-    );
-    const offMembers = socket.subscribe(topics.members, (body) =>
-      handlersRef.current.member(selectedRoomId, body as ChatMember),
-    );
+    const offMessages = socket.subscribe(topics.messages, (body) => {
+      if (!isChatMessage(body)) return console.warn(`realtime: unreadable message body in room ${selectedRoomId}`);
+      handlersRef.current.message(selectedRoomId, body);
+    });
+    const offMembers = socket.subscribe(topics.members, (body) => {
+      if (!isChatMember(body)) return console.warn(`realtime: unreadable member body in room ${selectedRoomId}`);
+      handlersRef.current.member(selectedRoomId, body);
+    });
     // Edits and deletes made while this room wasn't subscribed never arrived. Reload after the subscribe is on its way.
     queryClient.invalidateQueries({ queryKey: messagesQueryKey(selectedRoomId) });
 

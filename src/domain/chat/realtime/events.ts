@@ -1,6 +1,6 @@
 import type { AppStateStatus } from 'react-native';
 
-import type { ChatMessage, ChatRoom } from '@/domain/chat/apis/chat.dto';
+import type { ChatMember, ChatMessage, ChatRoom } from '@/domain/chat/apis/chat.dto';
 
 /** A user queue notification is a room: with a last message it brings that message, without one it is an invite. */
 export function queueEvent(
@@ -23,4 +23,26 @@ export function nextSocketAction(prev: AppStateStatus, next: AppStateStatus): 's
   if (prev === next) return null;
   if (next === 'active') return 'start';
   return prev === 'active' ? 'stop' : null;
+}
+
+// Broker bodies are untrusted: these check what the handlers read, and anything else is dropped (DESK `incoming`).
+function isObject(x: unknown): x is Record<string, unknown> {
+  return typeof x === 'object' && x !== null;
+}
+
+export function isChatMessage(x: unknown): x is ChatMessage {
+  return isObject(x) && typeof x.id === 'string' && typeof x.roomId === 'string' && Array.isArray(x.attachments);
+}
+
+export function isChatMember(x: unknown): x is ChatMember {
+  return isObject(x) && typeof x.id === 'string' && typeof x.roomId === 'string' && typeof x.userId === 'string';
+}
+
+/** A user queue room: its last message, when there is one, must be a message too. */
+export function isChatRoom(x: unknown): x is ChatRoom {
+  return (
+    isObject(x) &&
+    typeof x.id === 'string' &&
+    (x.lastMessage === null || x.lastMessage === undefined || isChatMessage(x.lastMessage))
+  );
 }

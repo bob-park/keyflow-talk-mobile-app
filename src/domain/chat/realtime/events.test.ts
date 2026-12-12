@@ -3,7 +3,15 @@ import type { ChatMessage, ChatRoom } from '@/domain/chat/apis/chat.dto';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { nextSocketAction, queueEvent, roomTopics, userQueue } from './events.ts';
+import {
+  isChatMember,
+  isChatMessage,
+  isChatRoom,
+  nextSocketAction,
+  queueEvent,
+  roomTopics,
+  userQueue,
+} from './events.ts';
 
 const msg = { id: '7' } as ChatMessage;
 const room = { id: '42', title: 't', lastMessage: null } as ChatRoom;
@@ -28,4 +36,34 @@ test('nextSocketAction: start on entering active, stop on leaving it', () => {
   assert.equal(nextSocketAction('inactive', 'active'), 'start');
   assert.equal(nextSocketAction('background', 'inactive'), null);
   assert.equal(nextSocketAction('active', 'active'), null);
+});
+
+test('isChatMessage: needs string id and roomId and an attachments array', () => {
+  assert.equal(isChatMessage({ id: '1', roomId: '42', attachments: [] }), true);
+  for (const bad of [
+    null,
+    'x',
+    {},
+    { id: 1, roomId: '42', attachments: [] },
+    { id: '1', attachments: [] },
+    { id: '1', roomId: '42' },
+  ]) {
+    assert.equal(isChatMessage(bad), false, JSON.stringify(bad));
+  }
+});
+
+test('isChatMember: needs string id, roomId and userId', () => {
+  assert.equal(isChatMember({ id: '3', roomId: '42', userId: 'u1' }), true);
+  for (const bad of [null, {}, { id: '3', roomId: '42' }, { id: '3', roomId: '42', userId: 5 }]) {
+    assert.equal(isChatMember(bad), false, JSON.stringify(bad));
+  }
+});
+
+test('isChatRoom: needs a string id and a valid or absent last message', () => {
+  assert.equal(isChatRoom({ id: '42', lastMessage: null }), true);
+  assert.equal(isChatRoom({ id: '42' }), true);
+  assert.equal(isChatRoom({ id: '42', lastMessage: { id: '7', roomId: '42', attachments: [] } }), true);
+  for (const bad of [null, 'not json', {}, { id: 42 }, { id: '42', lastMessage: { id: '7' } }]) {
+    assert.equal(isChatRoom(bad), false, JSON.stringify(bad));
+  }
 });

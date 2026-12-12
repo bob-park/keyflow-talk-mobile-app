@@ -81,6 +81,8 @@ export default function AuthProvider({ children }: Readonly<{ children: React.Re
   const accessTokenRef = useRef('');
   const refreshTokenRef = useRef<string | undefined>(undefined);
   const logoutRef = useRef<() => Promise<void>>(async () => {});
+  // one refresh at a time for every caller (interval, ky 401 hook, chat socket): a rotated refresh token is single-use
+  const refreshingRef = useRef<Promise<string> | null>(null);
 
   // store
   const userinfo = useStore((store) => store.userinfo);
@@ -198,6 +200,14 @@ export default function AuthProvider({ children }: Readonly<{ children: React.Re
   };
 
   const handleRefreshAccessToken = (): Promise<string> => {
+    refreshingRef.current ??= refreshAccessToken().finally(() => {
+      refreshingRef.current = null;
+    });
+
+    return refreshingRef.current;
+  };
+
+  const refreshAccessToken = (): Promise<string> => {
     console.log('refresh token...');
 
     const refreshToken = refreshTokenRef.current;

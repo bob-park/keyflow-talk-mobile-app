@@ -84,7 +84,8 @@ export function createChatSocket(opts: {
       client.activate();
     },
     stop() {
-      client.deactivate();
+      // Forced: iOS may suspend JS before a graceful DISCONNECT completes, and a later start() would wait on it.
+      client.deactivate({ force: true });
     },
     subscribe(destination, onMessage) {
       const id = nextId++;

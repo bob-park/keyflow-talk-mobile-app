@@ -8,7 +8,6 @@ import * as WebBrowser from 'expo-web-browser';
 import { useQueryClient } from '@tanstack/react-query';
 
 import { deleteUserNotificationProvider } from '@/domain/notifications/apis/userNotification';
-import { setAuthHandlers } from '@/shared/api/authHooks';
 import dayjs from '@/shared/dayjs';
 import { useStore } from '@/shared/store/rootStore';
 import delay from '@/utils/delay';
@@ -119,7 +118,7 @@ export default function AuthProvider({ children }: Readonly<{ children: React.Re
       })
       .catch((err) => {
         console.error(err);
-        refreshToken ? handleRefreshAccessToken(refreshToken).catch(() => {}) : handleLogout();
+        refreshToken ? handleRefreshAccessToken(refreshToken) : handleLogout();
       });
   }, [accessToken, refreshToken]);
 
@@ -130,7 +129,7 @@ export default function AuthProvider({ children }: Readonly<{ children: React.Re
 
     const intervalId = setInterval(() => {
       if (dayjs(expiredAt).subtract(10, 'minute').isBefore(dayjs())) {
-        refreshToken && handleRefreshAccessToken(refreshToken).catch(() => {});
+        refreshToken && handleRefreshAccessToken(refreshToken);
       }
     }, 1_000);
 
@@ -138,21 +137,6 @@ export default function AuthProvider({ children }: Readonly<{ children: React.Re
       intervalId && clearInterval(intervalId);
     };
   }, [expiredAt, refreshToken]);
-
-  // re-registered on change so the shared api never sees a stale token or logout closure
-  useEffect(() => {
-    if (!accessToken || !refreshToken) {
-      setAuthHandlers(null);
-      return;
-    }
-
-    setAuthHandlers({
-      getAccessToken: () => accessToken,
-      refreshAccessToken: () => handleRefreshAccessToken(refreshToken),
-    });
-  }, [accessToken, refreshToken, idToken, userinfo, userProviderId]);
-
-  useEffect(() => () => setAuthHandlers(null), []);
 
   const handleLogout = async () => {
     if (userinfo && userProviderId) {
@@ -184,23 +168,19 @@ export default function AuthProvider({ children }: Readonly<{ children: React.Re
     });
   };
 
-  const handleRefreshAccessToken = (refreshToken: string): Promise<string> => {
+  const handleRefreshAccessToken = (refreshToken: string) => {
     console.log('refresh token...');
 
-    return refreshAsync({ refreshToken, clientId, clientSecret }, discovery)
+    refreshAsync({ refreshToken, clientId, clientSecret }, discovery)
       .then(async (data) => {
         await handleLoggedIn(data);
 
         loadAuth();
-
-        return data.accessToken;
       })
       .catch((err) => {
         console.error(err);
 
         handleLogout();
-
-        throw err;
       });
   };
 

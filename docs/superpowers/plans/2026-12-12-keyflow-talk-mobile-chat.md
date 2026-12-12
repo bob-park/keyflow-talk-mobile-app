@@ -266,3 +266,27 @@
 - [ ] **Step 3:** Review Focus 1~5 를 시뮬레이터에서 순서대로 수동 확인(백그라운드 복귀 수신, 토큰 만료는 SecureStore 의 만료 시각을 과거로 바꿔 확인, 데스크톱 이상 메타데이터, 고정 방에서 강퇴, 첨부 일부 실패는 비행기 모드로 재현)
 - [ ] **Step 4:** light/dark × ko/en 으로 전 화면 확인 후 Commit (변경 있으면) `fix: 마무리 점검 반영`
 - [ ] **Step 5:** AGENTS.md "Before finishing a branch" 절차(브랜치 변경 UI 파일 대상 `better-interface`)는 전체 코드 리뷰 뒤 실행
+
+### Task 14: 앱 표시 이름 · 앱 아이콘 · 스플래시 (사용자 추가 요청 2026-12-12)
+
+목업: `docs/superpowers/specs/2026-12-12-keyflow-talk-mobile-chat/icon-splash-mockup.html` — 아이콘 **A**, 스플래시 **B**.
+
+**Files:**
+- Modify: `app.config.ts` — `name: 'KeyFlow Talk'` (slug·scheme·bundle·package 는 그대로), `icon`, `ios.icon`(Icon Composer `assets/expo.icon` 대신 PNG), `android.adaptiveIcon`, `expo-splash-screen` plugin
+- Modify: `src/shared/i18n/locales/{ko,en}.json` — `login.title` = `KeyFlow Talk`, `app.name` = `KeyFlow Talk`
+- Create/replace: `assets/images/icon.png`(1024, 투명 없음), `android-icon-foreground.png`, `android-icon-background.png`, `android-icon-monochrome.png`, `splash-icon.png`, `favicon.png`; Delete: `assets/expo.icon/`, `assets/lotties/splash-lottie.json`(다른 사용처 없게 정리 — `login.tsx` 의 로티는 Task 14 에서 K 로고로 교체)
+- Create: `src/shared/components/logo/KeyflowLogo.tsx`; Modify: `src/shared/loaders/app/AnimateAppLoader.tsx`, `src/app/login.tsx`
+
+**Interfaces / 값:**
+- K 마크 기하(1024 viewBox, DESK `src-tauri/icons/tray.svg`): 막대 `rect x=230 y=200 w=150 h=624 rx=75`; 꺾쇠 위 `M420 512 L720 230 c36-32 94-7 94 41 c0 15-6 30-18 40 L580 512 Z`; 꺾쇠 아래 `M420 512 L580 512 L796 713 c12 10 18 25 18 40 c0 48-58 73-94 41 Z`
+- 아이콘(A, DESK `src-tauri/icons/icon.png` 와 같은 모습): 배경 `#161616` 꽉 채움, 막대 `#ffffff`, 꺾쇠 위 `#d4d4d4`, 아래 `#9e9e9e`, 마크는 가운데 약 62% 크기. Android adaptive: background 단색 `#161616`, foreground 는 마크를 안전 영역(가운데 66%) 안에, monochrome 은 흰 마크
+- PNG 생성은 일회성 도구로(예: `npx @resvg/resvg-js-cli`) — 프로젝트 의존성 추가 금지. 생성에 쓴 SVG 원본은 `assets/images/source/` 에 함께 커밋
+- `KeyflowLogo({ size, animated, onAnimationEnd })` — react-native-svg + reanimated. 색: light 막대 `#161616`·위 `#6a6a6a`·아래 `#9e9e9e`, dark 막대 `#ffffff`·위 `#d4d4d4`·아래 `#9e9e9e`. `animated` 면 막대 scaleY 0→1(500ms, ease-out), 꺾쇠 translateX -60→0 + opacity 0→1(900ms, 300ms 지연), 끝나면 `onAnimationEnd`
+- **Ruling:** 네이티브 스플래시는 body 색(`#f1f1f1` / dark `#1b1b1b`) 배경만(iOS 는 이미지 없음 수준으로 작게/투명) — 이어지는 로더가 로고를 그려 넣기 때문에 완성된 로고가 먼저 보였다 사라지는 깜빡임을 막는다. Android 12+ 는 시스템이 아이콘을 잠깐 보여주므로 그대로 둔다
+- `AnimateAppLoader`: 네이티브 스플래시를 숨긴 즉시(지금의 1초 빈 화면 대기 제거) body 배경에 `KeyflowLogo size=84 animated` + 아래 `t('app.name')`(semibold 17, 로고 끝날 때 fade-in 200ms), 애니메이션 끝 + 200ms 후 오버레이 fade-out 300ms 로 앱 표시. reduce motion 이면 애니메이션 없이 400ms 후 전환
+- `login.tsx`: 로티 대신 `KeyflowLogo size=96`(정적) + `t('login.title')`
+
+- [ ] **Step 1:** SVG 원본 작성 → PNG 생성 → 이미지 파일 직접 열어 확인(검정 배경 꽉 참, 마크 가운데)
+- [ ] **Step 2:** config·로고 컴포넌트·로더·로그인 수정
+- [ ] **Step 3:** `npx expo prebuild --clean --platform ios` + `yarn ios`: 홈 화면 아이콘, 앱 이름 "KeyFlow Talk", 실행 시 스플래시 애니메이션 light/dark, 로그인 화면 로고 확인 (시뮬레이터 스크린샷을 리포트에 첨부 경로로)
+- [ ] **Step 4:** `yarn test && yarn lint && yarn prettier`, Commit `feat: 앱 이름·아이콘·스플래시를 KeyFlow Talk 브랜드로 변경`

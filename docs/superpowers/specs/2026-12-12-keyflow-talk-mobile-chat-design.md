@@ -140,6 +140,7 @@ keyflow-talk 은 지금 데스크톱(Tauri) 앱만 있다. 사용자들이 모�
   - redirect URI 는 데스크톱과 같은 `com.malgn.keyflow-talk://oauth/callback` 으로 맞춘다 (이미 등록돼 있으면 재사용 가능). 이에 맞춰 expo-router 콜백 라우트를 `src/app/oauth/callback.tsx` 로 옮긴다. 로그아웃 후 주소는 기존처럼 `com.malgn.keyflow-talk://login`.
   - **인증 서버 client 등록은 사용자가 직접 한다**: redirect URI, post-logout redirect URI, `users:read:summary` scope. 이 작업 전에는 로그인이 실패하므로 구현 계획의 첫 단계에서 사용자에게 확인을 받는다.
   - 네이티브 ID 가 바뀌므로 `expo prebuild --clean` 후 dev client 재빌드가 필요하다. Firebase(`google-services.json`)는 package 가 바뀌어 맞지 않게 되지만 푸시가 비목표이므로 이번엔 다루지 않는다 — 빌드가 막히면 `googleServicesFile` 설정을 잠시 빼는 쪽으로 사용자에게 묻는다.
+- **앱 표시 이름·아이콘·스플래시 (사용자 추가 결정)**: 표시 이름 `KeyFlow Talk` (slug/scheme/ID 는 위 그대로). 아이콘은 데스크톱 K 로고 그대로(검정 바탕), 스플래시는 K 로고 애니메이션 + 앱 이름. 목업 `icon-splash-mockup.html` (아이콘 A, 스플래시 B).
 - **첨부**: VIDEO 첨부는 파일처럼 표시. `downloadUrl` 은 만료되므로 다운로드/보기 직전에 첨부 상세를 다시 조회해 새 URL 을 쓴다 (데스크톱과 동일).
 
 ## 6. 구현자 재량 (빌더에게 맡김)

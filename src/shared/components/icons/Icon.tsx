@@ -36,6 +36,7 @@ const PATHS = {
   folder: 'M3 6h6l2 2h10v11H3z',
   image: 'M3 5h18v14H3zM3 16l5-5 4 4 3-3 6 6M15 9a1.5 1.5 0 1 0 0-.01',
   video: 'M3 5h12v14H3zM15 10l6-3v10l-6-3',
+  camera: 'M4 7h3l2-3h6l2 3h3v12H4zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z',
 } as const;
 
 export type IconName = keyof typeof PATHS;

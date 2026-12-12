@@ -15,6 +15,7 @@ import {
   gridLayout,
   isTooLarge,
   isUrlExpired,
+  markUploads,
   missingSlots,
   needsAttachmentPoll,
   optimisticFileMessage,
@@ -302,4 +303,25 @@ void test('uploadPercent is a whole 0–100, or null without progress or a usabl
   assert.equal(uploadPercent({ sent: 300, total: 200 }), 100);
   assert.equal(uploadPercent({ sent: 0, total: 0 }), null);
   assert.equal(uploadPercent(undefined), null);
+});
+
+test('markUploads: server copies of running or partly failed FILE sends; drafts and others untouched', () => {
+  const failedFiles = [file('b.pdf')];
+  const running = msg({ id: '10', metadata: { clientId: 'c1' } });
+  const partial = msg({ id: '11', metadata: { clientId: 'c2' } });
+  const draft = msg({ id: 'tmp-c2', metadata: { clientId: 'c2' }, failed: true });
+  const deleted = msg({ id: '12', metadata: { clientId: 'c2' }, deleted: true });
+  const other = msg({ id: '13', metadata: { clientId: 'c3' } });
+  const out = markUploads([running, partial, draft, deleted, other], {
+    c1: { pending: true },
+    c2: { pending: false, files: failedFiles },
+  });
+  assert.equal(out[0].pending, true);
+  assert.equal(out[1].failed, true);
+  assert.deepEqual(out[1].localFiles, failedFiles);
+  assert.equal(out[2], draft);
+  assert.equal(out[3], deleted);
+  assert.equal(out[4], other);
+  const list = [running];
+  assert.equal(markUploads(list, {}), list);
 });

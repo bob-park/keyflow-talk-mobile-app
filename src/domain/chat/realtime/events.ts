@@ -30,8 +30,14 @@ function isObject(x: unknown): x is Record<string, unknown> {
   return typeof x === 'object' && x !== null;
 }
 
+/** `attachments` may be missing (the server leaves empty fields out; `withMessageNulls` puts it back), but not off-shape. */
 export function isChatMessage(x: unknown): x is ChatMessage {
-  return isObject(x) && typeof x.id === 'string' && typeof x.roomId === 'string' && Array.isArray(x.attachments);
+  return (
+    isObject(x) &&
+    typeof x.id === 'string' &&
+    typeof x.roomId === 'string' &&
+    (x.attachments === undefined || x.attachments === null || Array.isArray(x.attachments))
+  );
 }
 
 export function isChatMember(x: unknown): x is ChatMember {

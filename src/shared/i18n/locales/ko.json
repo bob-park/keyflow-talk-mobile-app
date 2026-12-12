@@ -69,21 +69,30 @@
     "typingNames": "{{name}} 외 {{n}}명",
     "messagePlaceholder": "메시지 입력…",
     "send": "보내기",
-    "attach": "파일 첨부"
+    "attach": "파일 첨부",
+    "uploading": "올리는 중",
+    "uploadingFile": "{{name}} 올리는 중",
+    "shareFile": "파일 공유: {{name}}, {{size}}",
+    "openPhoto": "사진 보기: {{name}}",
+    "openPhotoMore": "사진 보기: {{name}}, 외 {{n}}장",
+    "loadingAttachments": "첨부 불러오는 중",
+    "downloadFailed": "파일을 받지 못했어요. 다시 시도해 주세요.",
+    "uploadFailed": "올리지 못한 파일이 있어요: {{names}}. '다시 시도'를 눌러 주세요.",
+    "tooLarge": "4GB가 넘는 파일은 보낼 수 없어요: {{names}}",
+    "tooManyFiles": "한 번에 {{max}}개까지 보낼 수 있어요. 앞의 {{max}}개만 보낼게요.",
+    "cameraDenied": "카메라를 쓰려면 설정에서 카메라 접근을 허용해 주세요.",
+    "pickFailed": "선택 창을 열지 못했어요. 다시 시도해 주세요.",
+    "photoLibrary": "사진 보관함",
+    "camera": "카메라로 찍기",
+    "files": "파일",
+    "closeViewer": "닫기",
+    "photoPosition": "{{index}} / {{total}}"
   },
   "time": {
     "justNow": "방금 전",
     "minutesAgo": "{{n}}분 전",
     "hoursAgo": "{{n}}시간 전",
     "daysAgo": "{{n}}일 전",
-    "weekdays": [
-      "일",
-      "월",
-      "화",
-      "수",
-      "목",
-      "금",
-      "토"
-    ]
+    "weekdays": ["일", "월", "화", "수", "목", "금", "토"]
   }
 }

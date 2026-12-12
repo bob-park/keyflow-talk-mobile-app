@@ -38,15 +38,19 @@ test('nextSocketAction: start on entering active, stop on leaving it', () => {
   assert.equal(nextSocketAction('active', 'active'), null);
 });
 
-test('isChatMessage: needs string id and roomId and an attachments array', () => {
+test('isChatMessage: needs string id and roomId; attachments, when there, an array', () => {
   assert.equal(isChatMessage({ id: '1', roomId: '42', attachments: [] }), true);
+  // The server leaves empty fields out.
+  assert.equal(isChatMessage({ id: '1', roomId: '42' }), true);
+  assert.equal(isChatMessage({ id: '1', roomId: '42', attachments: null }), true);
   for (const bad of [
     null,
     'x',
     {},
     { id: 1, roomId: '42', attachments: [] },
     { id: '1', attachments: [] },
-    { id: '1', roomId: '42' },
+    { id: '1', roomId: '42', attachments: 'x' },
+    { id: '1', roomId: '42', attachments: {} },
   ]) {
     assert.equal(isChatMessage(bad), false, JSON.stringify(bad));
   }

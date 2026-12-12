@@ -249,3 +249,19 @@ export function optimisticFileMessage(
 export function mergePaths(cur: string[], added: string[]): string[] {
   return [...cur, ...added.filter((p) => !cur.includes(p))];
 }
+
+/** Per `clientId`, how its latest FILE send stands: still running, or done with `files` failed (what a retry resends). */
+export type UploadStates = Record<string, { pending: true } | { pending: false; files: LocalFile[] }>;
+
+/**
+ * Marks the server copies of FILE sends: dimmed while their upload runs, failed (with the files a retry resends) when
+ * some files didn't make it. Drafts are left alone (`withDrafts` marked them), and so are deleted messages.
+ */
+export function markUploads(msgs: ChatMessage[], states: UploadStates): ChatMessage[] {
+  if (Object.keys(states).length === 0) return msgs;
+  return msgs.map((m) => {
+    const state = m.id.startsWith('tmp-') || m.deleted ? undefined : states[m.metadata?.clientId ?? ''];
+    if (!state) return m;
+    return state.pending ? { ...m, pending: true } : { ...m, failed: true, localFiles: state.files };
+  });
+}

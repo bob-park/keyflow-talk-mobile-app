@@ -72,21 +72,30 @@
     "typingNames": "{{name}} and {{n}} more",
     "messagePlaceholder": "Write a message…",
     "send": "Send",
-    "attach": "Attach files"
+    "attach": "Attach files",
+    "uploading": "Uploading",
+    "uploadingFile": "Uploading {{name}}",
+    "shareFile": "Share file: {{name}}, {{size}}",
+    "openPhoto": "View photo: {{name}}",
+    "openPhotoMore": "View photo: {{name}}, and {{n}} more",
+    "loadingAttachments": "Loading attachments",
+    "downloadFailed": "Couldn't download the file. Try again.",
+    "uploadFailed": "Some files didn't upload: {{names}}. Tap Retry to send them.",
+    "tooLarge": "Files over 4 GB can't be sent: {{names}}",
+    "tooManyFiles": "You can send up to {{max}} files at once. Sending the first {{max}}.",
+    "cameraDenied": "To take a photo, allow camera access in Settings.",
+    "pickFailed": "Couldn't open the picker. Try again.",
+    "photoLibrary": "Photo library",
+    "camera": "Take a photo",
+    "files": "Files",
+    "closeViewer": "Close",
+    "photoPosition": "{{index}} / {{total}}"
   },
   "time": {
     "justNow": "just now",
     "minutesAgo": "{{n}}m ago",
     "hoursAgo": "{{n}}h ago",
     "daysAgo": "{{n}}d ago",
-    "weekdays": [
-      "Sun",
-      "Mon",
-      "Tue",
-      "Wed",
-      "Thu",
-      "Fri",
-      "Sat"
-    ]
+    "weekdays": ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
   }
 }

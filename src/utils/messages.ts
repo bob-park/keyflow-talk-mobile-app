@@ -170,7 +170,15 @@ export function withMessageNulls(m: ChatMessage): ChatMessage {
     ...m,
     senderId: m.senderId ?? null,
     contents: m.contents ?? null,
-    attachments: m.attachments ?? [],
+    // Attachments come with the nested `message`, not `messageId`, and their own null fields left out.
+    attachments: (m.attachments ?? []).map((a) => ({
+      ...a,
+      messageId: a.messageId ?? a.message?.id ?? m.id,
+      message: a.message ?? null,
+      downloadUrl: a.downloadUrl ?? null,
+      lastModifiedDate: a.lastModifiedDate ?? null,
+      lastModifiedBy: a.lastModifiedBy ?? null,
+    })),
     lastModifiedDate: m.lastModifiedDate ?? null,
     lastModifiedBy: m.lastModifiedBy ?? null,
   };

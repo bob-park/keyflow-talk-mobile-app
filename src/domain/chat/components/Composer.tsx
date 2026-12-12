@@ -5,8 +5,10 @@ import { Pressable, TextInput, View } from 'react-native';
 import { useQuery } from '@tanstack/react-query';
 
 import { sendTyping } from '@/domain/chat/apis/chat';
-import type { ChatMessage } from '@/domain/chat/apis/chat.dto';
+import type { ChatMessage, LocalFile } from '@/domain/chat/apis/chat.dto';
+import AttachmentPicker from '@/domain/chat/components/AttachmentPicker';
 import ReplyBar, { EditBar } from '@/domain/chat/components/ReplyBar';
+import { useSendFiles } from '@/domain/chat/queries/attachments';
 import { membersQuery } from '@/domain/chat/queries/members';
 import { useSendMessage, useUpdateMessage } from '@/domain/chat/queries/messages';
 import Icon from '@/shared/components/icons/Icon';
@@ -59,6 +61,7 @@ export default function Composer({ roomId, editing }: Readonly<ComposerProps>) {
 
   // queries
   const { send } = useSendMessage(roomId);
+  const { send: sendFiles } = useSendFiles(roomId);
   const { update } = useUpdateMessage(roomId);
   const { data: members } = useQuery(membersQuery(roomId));
 
@@ -108,6 +111,11 @@ export default function Composer({ roomId, editing }: Readonly<ComposerProps>) {
     setDraft(roomId, '');
   };
 
+  const handlePick = (files: LocalFile[]) => {
+    sendFiles(files, reply ?? null);
+    if (reply) setReply(roomId, null);
+  };
+
   return (
     <View
       className="border-divider dark:border-divider-dark bg-surface dark:bg-surface-dark mx-3 mt-1.5 rounded-[24px] border"
@@ -136,17 +144,8 @@ export default function Composer({ roomId, editing }: Readonly<ComposerProps>) {
         onChangeText={handleChange}
       />
       <View className="flex-row items-center px-1.5 pb-1.5">
-        {/* shortcut: 첨부는 Task 10 에서 연결한다; 그때까지 누를 수 없다 */}
-        <Pressable
-          className="size-10 items-center justify-center rounded-xl"
-          hitSlop={2}
-          disabled
-          accessibilityRole="button"
-          accessibilityLabel={t('chat.attach')}
-          accessibilityState={{ disabled: true }}
-        >
-          <Icon name="paperclip" size={18} color={colors.muted} />
-        </Pressable>
+        {/* 수정 중에는 첨부할 수 없다 */}
+        {!editing && <AttachmentPicker onPick={handlePick} />}
         <Pressable
           className={cx(
             'bg-accent dark:bg-accent-dark ml-auto size-10 items-center justify-center rounded-full active:opacity-70',

@@ -83,6 +83,14 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
         microphonePermission: 'Allow $(PRODUCT_NAME) to access your microphone.',
       },
     ],
+    [
+      'expo-image-picker',
+      {
+        photosPermission: 'Allow $(PRODUCT_NAME) to access your photos to send them in chats.',
+        cameraPermission: 'Allow $(PRODUCT_NAME) to use the camera to take photos for chats.',
+        microphonePermission: false,
+      },
+    ],
     'expo-font',
     'expo-secure-store',
     'expo-asset',

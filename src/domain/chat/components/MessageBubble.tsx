@@ -1,6 +1,7 @@
 import { Linking, Pressable, Text, View } from 'react-native';
 
 import type { ChatMessage } from '@/domain/chat/apis/chat.dto';
+import AttachmentView from '@/domain/chat/components/AttachmentView';
 import ReplyQuote from '@/domain/chat/components/ReplyQuote';
 import { isHttpUrl, splitLinks } from '@/utils/links';
 import { isEdited } from '@/utils/messages';
@@ -51,12 +52,9 @@ export default function MessageBubble({
   // hooks
   const { t } = useTranslation();
 
-  // shortcut: 첨부 보기는 Task 10 에서 붙인다; 그때까지 FILE 메시지는 "(파일)" 로 보인다
-  const text = message.deleted
-    ? t('chat.deletedMessage')
-    : message.type === 'FILE'
-      ? t('chat.attachment')
-      : (message.contents ?? '');
+  // FILE 메시지는 말풍선 대신 사진 그리드·파일 행으로 보인다
+  const files = !message.deleted && message.type === 'FILE';
+  const text = message.deleted ? t('chat.deletedMessage') : (message.contents ?? '');
   // 다른 클라이언트가 쓴 값일 수 있다: 모양이 다르면 인용 없이 보인다
   const reply = message.deleted ? null : parseReplyTo(message.metadata);
   const edited = !message.deleted && isEdited(message);
@@ -82,9 +80,14 @@ export default function MessageBubble({
     >
       <Pressable
         className={cx(
-          'rounded-bubble min-w-0 shrink px-4 py-2.5',
-          message.deleted || !mine ? 'bg-bubble-in dark:bg-bubble-in-dark' : 'bg-accent dark:bg-accent-dark',
-          tail && (mine ? 'rounded-br-[4px]' : 'rounded-tl-[4px]'),
+          'min-w-0 shrink',
+          files
+            ? 'gap-1'
+            : [
+                'rounded-bubble px-4 py-2.5',
+                message.deleted || !mine ? 'bg-bubble-in dark:bg-bubble-in-dark' : 'bg-accent dark:bg-accent-dark',
+                tail && (mine ? 'rounded-br-[4px]' : 'rounded-tl-[4px]'),
+              ],
         )}
         disabled={!hasActions}
         accessibilityHint={hasActions ? t('chat.messageActions') : undefined}
@@ -92,28 +95,32 @@ export default function MessageBubble({
         onAccessibilityAction={() => onActions(message)}
         onLongPress={() => onActions(message)}
       >
-        {reply && <ReplyQuote reply={reply} mine={mine} onJump={onJump} />}
-        {/* 수정되면 새로 그린다: 안쪽 Text(수정됨)가 붙어도 폭을 다시 재지 않아 글이 잘렸다 */}
-        <Text key={message.lastModifiedDate} className={cx('text-sm leading-5', textClass)} selectable={false}>
-          {message.deleted
-            ? text
-            : splitLinks(text).map((part, i) =>
-                part.kind === 'link' ? (
-                  <Text
-                    key={i}
-                    className="underline"
-                    accessibilityRole="link"
-                    suppressHighlighting={false}
-                    onPress={() => openLink(part.value)}
-                  >
-                    {part.value}
-                  </Text>
-                ) : (
-                  part.value
-                ),
-              )}
-          {edited && <Text className={cx('text-xs', !mine && 'opacity-70')}>{` ${t('chat.edited')}`}</Text>}
-        </Text>
+        {reply && <ReplyQuote reply={reply} mine={mine && !files} onJump={onJump} />}
+        {files ? (
+          <AttachmentView message={message} mine={mine} />
+        ) : (
+          // 수정되면 새로 그린다: 안쪽 Text(수정됨)가 붙어도 폭을 다시 재지 않아 글이 잘렸다
+          <Text key={message.lastModifiedDate} className={cx('text-sm leading-5', textClass)} selectable={false}>
+            {message.deleted
+              ? text
+              : splitLinks(text).map((part, i) =>
+                  part.kind === 'link' ? (
+                    <Text
+                      key={i}
+                      className="underline"
+                      accessibilityRole="link"
+                      suppressHighlighting={false}
+                      onPress={() => openLink(part.value)}
+                    >
+                      {part.value}
+                    </Text>
+                  ) : (
+                    part.value
+                  ),
+                )}
+            {edited && <Text className={cx('text-xs', !mine && 'opacity-70')}>{` ${t('chat.edited')}`}</Text>}
+          </Text>
+        )}
       </Pressable>
       {message.failed ? (
         <View className={cx('flex-none', mine ? 'items-end' : 'items-start')}>

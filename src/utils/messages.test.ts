@@ -343,3 +343,24 @@ void test('withMessageNulls puts back the null fields the server leaves out', ()
   assert.equal(canReply(m), false);
   assert.equal(canReply(raw), true);
 });
+
+void test('withMessageNulls fills each attachment: messageId from the message, nulls put back', () => {
+  const raw = {
+    id: '9',
+    roomId: 'r1',
+    type: 'FILE',
+    deleted: false,
+    createdDate: '2026-12-12T10:00:00',
+    attachments: [
+      { id: 'a1', message: { id: '9' }, type: 'FILE', status: 'UPLOADING' },
+      { id: 'a2', type: 'IMAGE', status: 'COMPLETED', downloadUrl: 'https://s3/x' },
+    ],
+  } as unknown as ChatMessage;
+  const [a1, a2] = withMessageNulls(raw).attachments;
+  assert.equal(a1.messageId, '9');
+  assert.equal(a1.downloadUrl, null);
+  assert.equal(a1.lastModifiedDate, null);
+  assert.equal(a2.messageId, '9');
+  assert.equal(a2.message, null);
+  assert.equal(a2.downloadUrl, 'https://s3/x');
+});

@@ -1737,7 +1737,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@expo/config-plugins@npm:~58.0.14":
+"@expo/config-plugins@npm:^58.0.14, @expo/config-plugins@npm:~58.0.14":
   version: 58.0.14
   resolution: "@expo/config-plugins@npm:58.0.14"
   dependencies:
@@ -5904,6 +5904,15 @@ __metadata:
   languageName: node
   linkType: hard
 
+"expo-document-picker@npm:~58.0.5":
+  version: 58.0.5
+  resolution: "expo-document-picker@npm:58.0.5"
+  peerDependencies:
+    expo: "*"
+  checksum: 10c0/d95a6966b2213e6dcdeedfe09d21e8e8e934d503e6bc96081a04c7d6a9cf6a233ed5cee0638e4e64eb12e3533252feaef10ebf0f90f7dd195c5c710ed6d67d21
+  languageName: node
+  linkType: hard
+
 "expo-file-system@npm:~58.0.16":
   version: 58.0.16
   resolution: "expo-file-system@npm:58.0.16"
@@ -5942,6 +5951,26 @@ __metadata:
   peerDependencies:
     expo: "*"
   checksum: 10c0/42c0baa406282ac2e023c7ae286c5374028702ea362292f2f199b409f41c1b5c1879701dcf4eab3617dfe6092b64c391fa1a4c17295291bc66fd97fc71f938b6
+  languageName: node
+  linkType: hard
+
+"expo-image-loader@npm:~58.0.3":
+  version: 58.0.3
+  resolution: "expo-image-loader@npm:58.0.3"
+  peerDependencies:
+    expo: "*"
+  checksum: 10c0/3a1eb188f53dc60006fa35b92214967bd1415af406df865d39e9dcf5f7017ed033bbec6703f6082004b815b242559baf8db36e7d319246283052f4786ef4b1a3
+  languageName: node
+  linkType: hard
+
+"expo-image-picker@npm:~58.0.10":
+  version: 58.0.10
+  resolution: "expo-image-picker@npm:58.0.10"
+  dependencies:
+    expo-image-loader: "npm:~58.0.3"
+  peerDependencies:
+    expo: "*"
+  checksum: 10c0/ecd4d29bc87bf03d278185e5746ab943cd36600b425a8d57e40bac5dd56039f35c9c240ff6dc880500b7140218d98d58aac2a82f0b920acd5bf970c826f33386
   languageName: node
   linkType: hard
 
@@ -6229,6 +6258,21 @@ __metadata:
   version: 58.1.1
   resolution: "expo-server@npm:58.1.1"
   checksum: 10c0/83a9780f09c0b6f28937ec8c1aee7e67a0c46eef8b6f1b9bb90a6a80c347d184ce3c9fca8bb01d9d0802aba7cd781ba9a698002a2113ac314ae60c4696d32e6c
+  languageName: node
+  linkType: hard
+
+"expo-sharing@npm:~58.0.24":
+  version: 58.0.24
+  resolution: "expo-sharing@npm:58.0.24"
+  dependencies:
+    "@expo/config-plugins": "npm:^58.0.14"
+    "@expo/config-types": "npm:^58.0.3"
+    "@expo/plist": "npm:^0.10.2"
+  peerDependencies:
+    expo: "*"
+    react: "*"
+    react-native: "*"
+  checksum: 10c0/560ad2432d759ffd0d6f928add5f92e7e574ce6f342dbd507bee72be2cac02b8746fc08cab6d52137ec286d4229145e93800249b6452e7a74cf90b1dfcb946f4
   languageName: node
   linkType: hard
 
@@ -7536,10 +7580,12 @@ __metadata:
     expo-crypto: "npm:~58.0.9"
     expo-dev-client: "npm:~58.0.22"
     expo-device: "npm:~58.0.5"
+    expo-document-picker: "npm:~58.0.5"
     expo-font: "npm:~58.0.12"
     expo-glass-effect: "npm:~58.0.6"
     expo-haptics: "npm:~58.0.8"
     expo-image: "npm:~58.0.19"
+    expo-image-picker: "npm:~58.0.10"
     expo-linear-gradient: "npm:~58.0.4"
     expo-linking: "npm:~58.0.17"
     expo-localization: "npm:~58.0.5"
@@ -7548,6 +7594,7 @@ __metadata:
     expo-notifications: "npm:~58.1.11"
     expo-router: "npm:~58.0.34"
     expo-secure-store: "npm:~58.0.3"
+    expo-sharing: "npm:~58.0.24"
     expo-splash-screen: "npm:~58.0.15"
     expo-status-bar: "npm:~58.0.5"
     expo-symbols: "npm:~58.0.5"

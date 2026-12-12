@@ -9,11 +9,13 @@ import type { ChatMember, ChatMessage } from '@/domain/chat/apis/chat.dto';
 import MessageGroup from '@/domain/chat/components/MessageGroup';
 import ReadMarker from '@/domain/chat/components/ReadMarker';
 import TypingIndicator from '@/domain/chat/components/TypingIndicator';
+import { useSendFiles, useUploadStates } from '@/domain/chat/queries/attachments';
 import { membersQuery, membersQueryKey, useMarkRead } from '@/domain/chat/queries/members';
 import { useMessages, useSendAttempts, useSendMessage } from '@/domain/chat/queries/messages';
 import SectionHead from '@/shared/components/section/SectionHead';
 import useTimeDict from '@/shared/hooks/useTimeDict';
 import { useStore } from '@/shared/store/rootStore';
+import { markUploads } from '@/utils/attachments';
 import { dayDividerLabel } from '@/utils/dayDivider';
 import { groupMessages, messageRows } from '@/utils/groupMessages';
 import type { MessageRow } from '@/utils/groupMessages';
@@ -75,13 +77,18 @@ export default function MessageList({ roomId, onActions }: Readonly<MessageListP
   });
   const { pages, isLoading, error, hasMore, isLoadingMore, loadMore, refetch } = useMessages(roomId);
   const { retry } = useSendMessage(roomId);
+  const { retry: retryFiles } = useSendFiles(roomId);
   const attempts = useSendAttempts(roomId);
+  const uploadStates = useUploadStates(roomId);
   useMarkRead(roomId, myId, seenId);
   // 방을 열 때마다 새로: 구독 전에 일어난 읽음은 이벤트가 오지 않았다
   const { data: members } = useQuery({ ...membersQuery(roomId), refetchOnMount: 'always' });
 
   // memorize
-  const ascending = useMemo(() => withDrafts(pages.flat().reverse(), attempts), [pages, attempts]);
+  const ascending = useMemo(
+    () => markUploads(withDrafts(pages.flat().reverse(), attempts), uploadStates),
+    [pages, attempts, uploadStates],
+  );
   // 방이 열릴 때까지는 불러온 만큼을 따르고, 열린 뒤엔 그 자리에 둔다
   const markerId =
     openedMarkerId !== undefined
@@ -130,6 +137,9 @@ export default function MessageList({ roomId, onActions }: Readonly<MessageListP
   };
 
   // shortcut: 불러온 메시지 안에서만 원본을 찾는다; 데스크톱처럼 이전 페이지를 더 불러 찾으려면 그때 추가한다
+
+  const handleRetry = (m: ChatMessage) => (m.type === 'FILE' ? retryFiles(m) : retry(m));
+
   const handleJump = (messageId: string) => {
     const index = rows.findIndex((row) => row.kind === 'group' && row.group.messages.some((m) => m.id === messageId));
     if (index === -1) {
@@ -194,7 +204,7 @@ export default function MessageList({ roomId, onActions }: Readonly<MessageListP
               now={now}
               time={time}
               members={members}
-              onRetry={retry}
+              onRetry={handleRetry}
               onJump={handleJump}
               onActions={onActions}
             />

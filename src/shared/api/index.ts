@@ -1,3 +1,4 @@
+import { authHooks } from '@/shared/api/authHooks';
 import { PagedModel } from '@/shared/api/common.dto';
 import delay from '@/utils/delay';
 
@@ -13,10 +14,7 @@ export function generateAuthHeader(accessToken: string) {
 
 const index = ky.extend({
   prefix: API_HOST,
-  hooks: {
-    beforeRequest: [],
-    afterResponse: [({ request, options, response }) => {}],
-  },
+  hooks: authHooks,
 });
 
 export function toSearchParams(req: Record<string, unknown>) {

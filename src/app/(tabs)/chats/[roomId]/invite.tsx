@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import { Pressable, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -33,7 +33,8 @@ export default function InviteMembers() {
   const colors = useIconColors();
 
   // queries
-  const { data: members = [] } = useQuery(membersQuery(roomId));
+  const membersStatus = useQuery(membersQuery(roomId));
+  const members = membersStatus.data;
   const { invite, isLoading } = useInviteMember(roomId);
 
   // handle
@@ -93,11 +94,31 @@ export default function InviteMembers() {
         >
           {notice?.text ?? ''}
         </Text>
-        <UserPicker
-          isMember={(userId) => isAlreadyMember(members, userId)}
-          disabled={isLoading}
-          onPick={handleInvite}
-        />
+        {/* 멤버를 모르면 누가 이미 있는지 알 수 없다: 목록을 받은 뒤에만 고르게 한다 */}
+        {members ? (
+          <UserPicker
+            isMember={(userId) => isAlreadyMember(members, userId)}
+            disabled={isLoading}
+            onPick={handleInvite}
+          />
+        ) : membersStatus.isError ? (
+          <View className="items-center gap-3 p-6" accessibilityRole="alert">
+            <Text className="text-error-text dark:text-error-text-dark text-center text-sm">
+              {t('chat.membersFailed')}
+            </Text>
+            <Pressable
+              className="bg-accent dark:bg-accent-dark rounded-element min-h-11 justify-center px-5 active:opacity-70"
+              accessibilityRole="button"
+              onPress={() => membersStatus.refetch()}
+            >
+              <Text className="text-on-accent dark:text-on-accent-dark text-sm font-semibold">
+                {t('chat.tryAgain')}
+              </Text>
+            </Pressable>
+          </View>
+        ) : (
+          <ActivityIndicator className="mt-6" />
+        )}
       </View>
     </View>
   );

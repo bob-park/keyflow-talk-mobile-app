@@ -3,7 +3,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useToggleMute } from '@/domain/chat/queries/members';
 import { useSetRoomPinned } from '@/domain/chat/queries/pins';
-import { useLeaveRoom } from '@/domain/chat/queries/rooms';
+import { useDeleteRoom, useLeaveRoom } from '@/domain/chat/queries/rooms';
 import Icon from '@/shared/components/icons/Icon';
 import type { IconName } from '@/shared/components/icons/Icon';
 import type { RoomView } from '@/utils/rooms';
@@ -15,12 +15,12 @@ import { useTranslation } from 'react-i18next';
 interface RoomActionsSheetProps {
   view: RoomView;
   onClose: () => void;
-  /** 나가기를 확인했을 때(요청이 끝나기 전): 열려 있는 대화방 화면이 목록으로 돌아간다 */
-  onLeave?: () => void;
+  /** 나가기·삭제를 확인했을 때(요청이 끝나기 전): 열려 있는 대화방 화면이 목록으로 돌아간다 */
+  onGone?: () => void;
 }
 
-/** 방을 길게 누르면 아래에서 올라오는 메뉴: 고정, 알림 끄기/켜기, 나가기 */
-export default function RoomActionsSheet({ view, onClose, onLeave }: Readonly<RoomActionsSheetProps>) {
+/** 방을 길게 누르면 아래에서 올라오는 메뉴: 고정, 알림 끄기/켜기, 나가기(방장은 삭제) */
+export default function RoomActionsSheet({ view, onClose, onGone }: Readonly<RoomActionsSheetProps>) {
   // hooks
   const { t } = useTranslation();
   const { colorScheme } = useColorScheme();
@@ -30,6 +30,7 @@ export default function RoomActionsSheet({ view, onClose, onLeave }: Readonly<Ro
   // queries
   const { toggleMute, isLoading: muting } = useToggleMute(view.room.id);
   const { leave } = useLeaveRoom();
+  const { deleteRoom } = useDeleteRoom();
 
   const { room, me, pinned } = view;
   const isDark = colorScheme === 'dark';
@@ -48,27 +49,38 @@ export default function RoomActionsSheet({ view, onClose, onLeave }: Readonly<Ro
     onClose();
   };
 
-  const handleLeave = () => {
-    if (!me) return;
-    // 시트를 먼저 닫으면 iOS 에서 시트와 함께 확인 창이 사라진다: 답한 뒤에 닫는다
+  // 시트를 먼저 닫으면 iOS 에서 시트와 함께 확인 창이 사라진다: 답한 뒤에 닫는다
+  const confirm = (title: string, body: string, confirmLabel: string, onConfirm: () => void) =>
     Alert.alert(
-      t('chat.leaveConfirmTitle'),
-      t('chat.leaveConfirmBody'),
+      title,
+      body,
       [
         { text: t('chat.cancel'), style: 'cancel', onPress: onClose },
         {
-          text: t('chat.leaveConfirm'),
+          text: confirmLabel,
           style: 'destructive',
           onPress: () => {
-            leave(me);
+            onConfirm();
             onClose();
-            onLeave?.();
+            onGone?.();
           },
         },
       ],
       { onDismiss: onClose },
     );
+
+  const handleLeave = () => {
+    if (me) confirm(t('chat.leaveConfirmTitle'), t('chat.leaveConfirmBody'), t('chat.leaveConfirm'), () => leave(me));
   };
+
+  // useDeleteRoom 이 고정도 푼다
+  const handleDelete = () =>
+    confirm(
+      t('chat.deleteRoomConfirmTitle', { name: view.title }),
+      t('chat.deleteRoomConfirmBody'),
+      t('chat.deleteRoom'),
+      () => deleteRoom(room.id),
+    );
 
   const item = (icon: IconName, label: string, onPress: () => void, danger = false, disabled = false) => (
     <Pressable
@@ -111,6 +123,7 @@ export default function RoomActionsSheet({ view, onClose, onLeave }: Readonly<Ro
         {me && item('bellOff', me.muted ? t('chat.unmute') : t('chat.mute'), handleMute, false, muting)}
         {/* 서버가 방장의 나가기를 막는다(400 OWNER_CANNOT_LEAVE) */}
         {me && !me.owner && item('logout', t('chat.leave'), handleLeave, true)}
+        {me?.owner && item('trash', t('chat.deleteRoom'), handleDelete, true)}
       </View>
     </Modal>
   );

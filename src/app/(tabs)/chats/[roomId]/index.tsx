@@ -68,8 +68,8 @@ export default function ChatRoom() {
     if (!gone || goneRef.current) return;
     goneRef.current = true;
     Alert.alert(t('chat.roomGone'));
-    if (router.canGoBack()) router.back();
-    else router.replace('/chats');
+    // 멤버·초대 화면이 위에 있어도 목록까지 돌아간다
+    router.dismissTo('/chats');
   }, [gone]);
 
   useEffect(() => {
@@ -86,10 +86,10 @@ export default function ChatRoom() {
   // handle
   const handleBack = () => (router.canGoBack() ? router.back() : router.replace('/chats'));
 
-  const handleLeave = () => {
-    // 내가 나간 방이다: 사라진 방 알림을 띄우지 않는다
+  const handleGone = () => {
+    // 내가 나가거나 지운 방이다: 사라진 방 알림을 띄우지 않는다
     goneRef.current = true;
-    handleBack();
+    router.dismissTo('/chats');
   };
 
   return (
@@ -115,7 +115,7 @@ export default function ChatRoom() {
           onClose={() => setActionsFor(null)}
         />
       )}
-      {menuOpen && view && <RoomActionsSheet view={view} onClose={() => setMenuOpen(false)} onLeave={handleLeave} />}
+      {menuOpen && view && <RoomActionsSheet view={view} onClose={() => setMenuOpen(false)} onGone={handleGone} />}
     </KeyboardAvoidingView>
   );
 }

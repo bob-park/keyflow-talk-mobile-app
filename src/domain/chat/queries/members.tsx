@@ -62,9 +62,8 @@ export function useInviteMember(roomId: string) {
   // queries
   const { mutate, isPending } = useMutation<ChatMember, DefaultError, { userId: string; name: string }>({
     mutationFn: ({ userId }) => inviteMember(roomId, userId),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: membersQueryKey(roomId) });
-    },
+    // Returned, so the invite stays pending until the members list has the new member: no double invite meanwhile.
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: membersQueryKey(roomId) }),
     onError: (err) => {
       refreshIfStale(queryClient, err, roomId);
     },

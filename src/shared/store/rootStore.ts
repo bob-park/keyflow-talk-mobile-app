@@ -1,5 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
+import { ChatState } from '@/domain/chat/store/chat.state';
+import createChatSlice from '@/domain/chat/store/slice';
 import { NotificationState } from '@/domain/notifications/store/notifications.state';
 import createNotificationSlice from '@/domain/notifications/store/slice';
 import createThemeSlice from '@/domain/theme/store/slice';
@@ -20,14 +22,23 @@ export const useStore = create<BoundState>()(
         ...createUserSlice(...a),
         ...createThemeSlice(...a),
         ...createNotificationSlice(...a),
+        ...createChatSlice(...a),
       })),
       {
         name: 'keyflow-talk',
         storage: createJSONStorage(() => AsyncStorage),
-        partialize: (state): { userinfo?: UserInfo; themePreference?: ThemePreference; userProviderId?: string } => ({
+        partialize: (
+          state,
+        ): {
+          userinfo?: UserInfo;
+          themePreference?: ThemePreference;
+          userProviderId?: string;
+          pinnedRoomIds: string[];
+        } => ({
           userinfo: state.userinfo,
           themePreference: state.themePreference,
           userProviderId: state.userProviderId,
+          pinnedRoomIds: state.pinnedRoomIds,
         }),
       },
     ),
@@ -35,4 +46,4 @@ export const useStore = create<BoundState>()(
   ),
 );
 
-export type BoundState = UserState & ThemeState & NotificationState;
+export type BoundState = UserState & ThemeState & NotificationState & ChatState;

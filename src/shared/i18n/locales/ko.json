@@ -7,5 +7,12 @@
   },
   "login": {
     "title": "keyflow-talk"
+  },
+  "chat": {
+    "notAllowed": "이 대화방에서는 더 이상 할 수 없는 작업이에요.",
+    "editFailed": "메시지를 수정하지 못했어요. 다시 시도해 주세요.",
+    "deleteFailed": "메시지를 삭제하지 못했어요. 다시 시도해 주세요.",
+    "networkError": "서버에 연결할 수 없어요. 네트워크를 확인해 주세요.",
+    "serverError": "서버가 요청을 처리하지 못했어요. 잠시 후 다시 시도해 주세요."
   }
 }

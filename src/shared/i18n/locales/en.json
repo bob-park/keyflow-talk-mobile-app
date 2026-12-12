@@ -7,5 +7,12 @@
   },
   "login": {
     "title": "keyflow-talk"
+  },
+  "chat": {
+    "notAllowed": "You can't do that in this room anymore.",
+    "editFailed": "Couldn't edit the message. Try again.",
+    "deleteFailed": "Couldn't delete the message. Try again.",
+    "networkError": "Can't reach the server. Check your connection.",
+    "serverError": "The server couldn't handle the request. Try again in a moment."
   }
 }

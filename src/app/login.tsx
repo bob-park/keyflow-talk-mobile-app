@@ -15,6 +15,7 @@ import delay from '@/utils/delay';
 import cx from 'classnames';
 import LottieView from 'lottie-react-native';
 import { useColorScheme } from 'nativewind';
+import { useTranslation } from 'react-i18next';
 
 WebBrowser.maybeCompleteAuthSession();
 
@@ -28,6 +29,7 @@ export default function LoginPage() {
   const [isLoggingIn, setIsLoggingIn] = useState<boolean>(false);
 
   // hooks
+  const { t } = useTranslation();
   const { colorScheme } = useColorScheme();
   const isDark = colorScheme === 'dark';
 
@@ -35,7 +37,7 @@ export default function LoginPage() {
     {
       clientId,
       clientSecret,
-      scopes: ['openid', 'profile'],
+      scopes: ['openid', 'profile', 'users:read:summary'],
       redirectUri,
       responseType: 'code',
     },
@@ -77,7 +79,7 @@ export default function LoginPage() {
         <LottieView style={{ width: 150, height: 150 }} source={SplashLottie} autoPlay loop />
 
         <View className="">
-          <Text className="text-content dark:text-content-dark text-4xl font-semibold">Template Expo App</Text>
+          <Text className="text-content dark:text-content-dark text-4xl font-semibold">{t('login.title')}</Text>
         </View>
       </View>
       <View className="w-[80%]">

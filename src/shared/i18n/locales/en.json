@@ -4,5 +4,8 @@
     "schedule": "Schedule",
     "notification": "Notifications",
     "profile": "Profile"
+  },
+  "login": {
+    "title": "keyflow-talk"
   }
 }

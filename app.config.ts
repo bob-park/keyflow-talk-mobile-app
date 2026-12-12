@@ -4,24 +4,24 @@ import { version } from './package.json';
 
 export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
-  name: 'template-expo-app',
-  slug: 'template-expo-app',
+  name: 'keyflow-talk',
+  slug: 'keyflow-talk',
   version,
   orientation: 'portrait',
   icon: './assets/images/icon.png',
-  scheme: 'templateexpoapp',
+  scheme: 'com.malgn.keyflow-talk',
   userInterfaceStyle: 'automatic',
   ios: {
     supportsTablet: true,
     icon: './assets/expo.icon',
-    bundleIdentifier: 'com.bobpark.template-expo-app',
+    bundleIdentifier: 'com.malgn.keyflow-talk',
     infoPlist: {
       ITSAppUsesNonExemptEncryption: false,
       UIBackgroundModes: ['remote-notification'],
     },
   },
   android: {
-    package: 'org.bobpark.templateexpoapp',
+    package: 'com.malgn.keyflowtalk',
     adaptiveIcon: {
       backgroundColor: '#E6F4FE',
       foregroundImage: './assets/images/android-icon-foreground.png',

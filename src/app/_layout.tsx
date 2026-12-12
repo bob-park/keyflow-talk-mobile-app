@@ -37,7 +37,7 @@ const RootStackLayout = () => {
       </Stack.Protected>
       <Stack.Protected guard={!isLoggedIn} redirectTo="/">
         <Stack.Screen name="login" />
-        <Stack.Screen name="callback" />
+        <Stack.Screen name="oauth/callback" />
       </Stack.Protected>
     </Stack>
   );

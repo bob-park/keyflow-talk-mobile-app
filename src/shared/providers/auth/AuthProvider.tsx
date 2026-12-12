@@ -37,7 +37,7 @@ export interface UserInfo {
 }
 
 const { host, clientId, clientSecret } = Constants.expoConfig?.extra?.auth ?? {};
-const scheme = Constants.expoConfig?.scheme;
+const scheme = Constants.expoConfig?.scheme as string;
 
 const END_SESSION_ENDPOINT = `${host}/connect/logout`;
 
@@ -49,8 +49,8 @@ export const discovery = {
 };
 
 export const redirectUri = makeRedirectUri({
-  scheme: (scheme as string) || 'templateexpoapp',
-  path: 'callback',
+  scheme,
+  path: 'oauth/callback',
 });
 
 interface AuthContextProps {
@@ -144,7 +144,7 @@ export default function AuthProvider({ children }: Readonly<{ children: React.Re
     }
 
     const redirectUri = makeRedirectUri({
-      scheme: (scheme as string) || 'templateexpoapp',
+      scheme,
       path: 'login',
     });
 

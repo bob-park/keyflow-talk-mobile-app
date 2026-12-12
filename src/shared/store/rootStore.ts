@@ -22,7 +22,7 @@ export const useStore = create<BoundState>()(
         ...createNotificationSlice(...a),
       })),
       {
-        name: 'template-expo-app',
+        name: 'keyflow-talk',
         storage: createJSONStorage(() => AsyncStorage),
         partialize: (state): { userinfo?: UserInfo; themePreference?: ThemePreference; userProviderId?: string } => ({
           userinfo: state.userinfo,
@@ -31,7 +31,7 @@ export const useStore = create<BoundState>()(
         }),
       },
     ),
-    { name: 'template-expo-app', enabled: process.env.NODE_ENV !== 'production' },
+    { name: 'keyflow-talk', enabled: process.env.NODE_ENV !== 'production' },
   ),
 );
 

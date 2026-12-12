@@ -9,10 +9,19 @@ import type {
 import api, { toSearchParams } from '@/shared/api';
 import type { Paged } from '@/shared/api/common.dto';
 import { withMemberNulls } from '@/utils/members';
+import { withMessageNulls } from '@/utils/messages';
 
 const ROOM_PAGE_SIZE = 50;
 
-const roomWithNulls = (room: ChatRoom): ChatRoom => ({ ...room, members: (room.members ?? []).map(withMemberNulls) });
+const roomWithNulls = (room: ChatRoom): ChatRoom => ({
+  ...room,
+  description: room.description ?? null,
+  members: (room.members ?? []).map(withMemberNulls),
+  lastMessage: room.lastMessage ? withMessageNulls(room.lastMessage) : null,
+  metadata: room.metadata ?? null,
+  lastModifiedDate: room.lastModifiedDate ?? null,
+  lastModifiedBy: room.lastModifiedBy ?? null,
+});
 
 const roomUrl = (id: string) => `api/v1/chat/rooms/${id}`;
 const messageUrl = (roomId: string, id: string) => `${roomUrl(roomId)}/messages/${id}`;
@@ -34,13 +43,13 @@ export async function getRoom(id: string) {
 }
 
 export async function createRoom(title: string, description: string | null = null) {
-  return api.post('api/v1/chat/rooms', { json: { title, description } }).json<ChatRoom>();
+  return roomWithNulls(await api.post('api/v1/chat/rooms', { json: { title, description } }).json<ChatRoom>());
 }
 
 /** The server replaces `metadata` wholesale, so the room's current one is read and sent back. */
 export async function updateRoom(id: string, title: string, description: string | null) {
   const { metadata } = await getRoom(id);
-  return api.put(roomUrl(id), { json: { title, description, metadata } }).json<ChatRoom>();
+  return roomWithNulls(await api.put(roomUrl(id), { json: { title, description, metadata } }).json<ChatRoom>());
 }
 
 export async function deleteRoom(id: string) {
@@ -53,22 +62,22 @@ export async function deleteRoom(id: string) {
 /** Newest first; `cursor` is the last id of the previous page. A bare array, not `Paged`. */
 export async function listMessages(roomId: string, cursor: string | null, size: number) {
   const searchParams = toSearchParams({ size, cursorMessageId: cursor });
-  return api.get(`${roomUrl(roomId)}/messages`, { searchParams }).json<ChatMessage[]>();
+  return (await api.get(`${roomUrl(roomId)}/messages`, { searchParams }).json<ChatMessage[]>()).map(withMessageNulls);
 }
 
 export async function getMessage(roomId: string, id: string) {
-  return api.get(messageUrl(roomId, id)).json<ChatMessage>();
+  return withMessageNulls(await api.get(messageUrl(roomId, id)).json<ChatMessage>());
 }
 
 export async function sendMessage(roomId: string, req: SendMessage) {
-  return api.post(`${roomUrl(roomId)}/messages/send`, { json: req }).json<ChatMessage>();
+  return withMessageNulls(await api.post(`${roomUrl(roomId)}/messages/send`, { json: req }).json<ChatMessage>());
 }
 
 /** `metadata` is the message's current one, resent so the edit keeps it. */
 export async function updateMessage(roomId: string, id: string, contents: string, metadata: ChatMessage['metadata']) {
   // Like DESK, metadata is left out when the message has none.
   const json = metadata ? { contents, metadata } : { contents };
-  return api.put(messageUrl(roomId, id), { json }).json<ChatMessage>();
+  return withMessageNulls(await api.put(messageUrl(roomId, id), { json }).json<ChatMessage>());
 }
 
 export async function deleteMessage(roomId: string, id: string) {

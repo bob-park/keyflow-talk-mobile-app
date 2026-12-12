@@ -21,7 +21,7 @@ import type { ConnectionState } from '@/domain/chat/store/chat.state';
 import { getAuthHandlers } from '@/shared/api/authHooks';
 import { useStore } from '@/shared/store/rootStore';
 import { applyMemberEvent, withMemberNulls } from '@/utils/members';
-import { isCatchUp } from '@/utils/messages';
+import { isCatchUp, withMessageNulls } from '@/utils/messages';
 import { hasRoom, mapRoomPages } from '@/utils/rooms';
 import type { RoomPages } from '@/utils/rooms';
 
@@ -80,7 +80,8 @@ export default function useChatEvents() {
 
   // handlers
   const handlersRef = useRef({
-    message: (roomId: string, message: ChatMessage) => {
+    message: (roomId: string, raw: ChatMessage) => {
+      const message = withMessageNulls(raw);
       // Their message is what the typing dots were announcing.
       if (message.senderId) useStore.getState().setTyping(roomId, message.senderId, null);
       // A room the list hasn't loaded (the first message right after an invite): the patch below can't add it.

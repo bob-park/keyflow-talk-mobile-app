@@ -160,3 +160,18 @@ export function withDrafts(ascending: ChatMessage[], attempts: SendAttempt[]): C
     .map(([, a]) => ({ ...a.draft, pending: a.status === 'pending', failed: a.status === 'error' }));
   return drafts.length > 0 ? [...ascending, ...drafts] : ascending;
 }
+
+/**
+ * The REST server leaves `null` fields out (DESK's serde fills them in), and the ported checks compare with `null`
+ * (`senderId === null` is a system message): put them back. Every message from the server goes through this.
+ */
+export function withMessageNulls(m: ChatMessage): ChatMessage {
+  return {
+    ...m,
+    senderId: m.senderId ?? null,
+    contents: m.contents ?? null,
+    attachments: m.attachments ?? [],
+    lastModifiedDate: m.lastModifiedDate ?? null,
+    lastModifiedBy: m.lastModifiedBy ?? null,
+  };
+}

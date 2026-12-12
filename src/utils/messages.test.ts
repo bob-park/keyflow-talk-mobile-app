@@ -3,6 +3,7 @@ import type { ChatMessage } from '@/domain/chat/apis/chat.dto';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
+import { unreadCount } from './members.ts';
 import {
   canDelete,
   canEdit,
@@ -20,8 +21,10 @@ import {
   retryMessage,
   upsertInPages,
   withDrafts,
+  withMessageNulls,
 } from './messages.ts';
 import { parseServerDate } from './relativeTime.ts';
+import { canReply } from './reply.ts';
 
 const msg = (id: string, extra: Partial<ChatMessage> = {}): ChatMessage => ({
   id,
@@ -319,4 +322,24 @@ void test('optimisticMessage carries replyTo in metadata only when given', () =>
 void test('optimisticMessage puts the first link in metadata', () => {
   const m = optimisticMessage('r1', 'me', 'look https://a.com', 'c1', new Date());
   assert.deepEqual(m.metadata, { clientId: 'c1', link: 'https://a.com' });
+});
+
+void test('withMessageNulls puts back the null fields the server leaves out', () => {
+  const raw = {
+    id: '1',
+    roomId: 'r1',
+    type: 'TEXT',
+    deleted: false,
+    createdDate: '2026-12-12T10:00:00',
+  } as unknown as ChatMessage;
+  const m = withMessageNulls(raw);
+  assert.equal(m.senderId, null);
+  assert.equal(m.contents, null);
+  assert.deepEqual(m.attachments, []);
+  assert.equal(m.lastModifiedDate, null);
+  assert.equal(m.lastModifiedBy, null);
+  // A system message stays one: no unread count, no reply.
+  assert.equal(unreadCount(m, []), 0);
+  assert.equal(canReply(m), false);
+  assert.equal(canReply(raw), true);
 });

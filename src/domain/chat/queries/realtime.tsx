@@ -20,7 +20,7 @@ import { createChatSocket } from '@/domain/chat/realtime/socket';
 import type { ConnectionState } from '@/domain/chat/store/chat.state';
 import { getAuthHandlers } from '@/shared/api/authHooks';
 import { useStore } from '@/shared/store/rootStore';
-import { applyMemberEvent } from '@/utils/members';
+import { applyMemberEvent, withMemberNulls } from '@/utils/members';
 import { isCatchUp } from '@/utils/messages';
 import { hasRoom, mapRoomPages } from '@/utils/rooms';
 import type { RoomPages } from '@/utils/rooms';
@@ -92,7 +92,8 @@ export default function useChatEvents() {
     },
     // A member of the open room read up to a message or otherwise changed: patch the lists that hold members, so the
     // per-message unread counts drop at once. A typing mark is not a change to the member.
-    member: (roomId: string, member: ChatMember) => {
+    member: (roomId: string, raw: ChatMember) => {
+      const member = withMemberNulls(raw);
       if (typeof member.typing === 'boolean') {
         // Never my own typing, nor someone who has left.
         if (member.userId !== myIdRef.current && member.leftAt === null) {

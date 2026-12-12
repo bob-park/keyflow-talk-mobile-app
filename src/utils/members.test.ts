@@ -11,6 +11,7 @@ import {
   isAlreadyMember,
   removePick,
   unreadCount,
+  withMemberNulls,
 } from './members.ts';
 
 const member = (userId: string, owner = false, leftAt: string | null = null) =>
@@ -163,4 +164,17 @@ void test('unreadCount: 0 for deleted, system, pending, failed, or when members 
 
 void test('unreadCount: everyone read gives 0', () => {
   assert.equal(unreadCount(msg10, [full({ id: '2', userId: 'u2', lastReadMessageId: '10' })]), 0);
+});
+
+void test('withMemberNulls puts back the null fields the server leaves out', () => {
+  const raw = { id: 'm1', userId: 'u1' } as unknown as ChatMember;
+  const m = withMemberNulls(raw);
+  assert.equal(m.leftAt, null);
+  assert.equal(m.lastReadMessageId, null);
+  assert.equal(m.joinedMessageId, null);
+  assert.deepEqual(activeMembers([raw]), []);
+  assert.deepEqual(
+    activeMembers([m]).map((x) => x.id),
+    ['m1'],
+  );
 });

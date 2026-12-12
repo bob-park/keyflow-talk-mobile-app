@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import { ActivityIndicator, Pressable, RefreshControl, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -11,7 +11,7 @@ import { useRooms } from '@/domain/chat/queries/rooms';
 import Icon from '@/shared/components/icons/Icon';
 import SectionHead from '@/shared/components/section/SectionHead';
 import useTabBarSpace from '@/shared/components/tabs/useTabBarSpace';
-import type { TimeDict } from '@/utils/relativeTime';
+import useTimeDict from '@/shared/hooks/useTimeDict';
 import { roomListRows } from '@/utils/rooms';
 import type { RoomRow, RoomView } from '@/utils/rooms';
 
@@ -38,6 +38,7 @@ export default function Chats() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const tabBarSpace = useTabBarSpace();
+  const time = useTimeDict();
 
   // queries
   const { rooms, isLoading, error, hasMore, isLoadingMore, loadMore, refresh } = useRooms(title);
@@ -110,18 +111,6 @@ export default function Chats() {
       </View>
     );
   };
-
-  // memorize
-  const time = useMemo<TimeDict>(
-    () => ({
-      justNow: t('time.justNow'),
-      minutesAgo: (n) => t('time.minutesAgo', { n }),
-      hoursAgo: (n) => t('time.hoursAgo', { n }),
-      daysAgo: (n) => t('time.daysAgo', { n }),
-      weekdays: t('time.weekdays', { returnObjects: true }) as string[],
-    }),
-    [t],
-  );
 
   return (
     <View className="flex-1" style={{ paddingTop: insets.top }}>

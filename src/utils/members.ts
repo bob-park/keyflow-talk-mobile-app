@@ -62,3 +62,16 @@ export function unreadCount(message: ChatMessage, members: ChatMember[] | undefi
       (m.lastReadMessageId === null || compareMessageId(m.lastReadMessageId, message.id) < 0),
   ).length;
 }
+
+/**
+ * The REST server leaves `null` fields out of a member (DESK's serde fills them in), and the checks here compare with
+ * `null`: put them back. Every member from the server goes through this.
+ */
+export function withMemberNulls(m: ChatMember): ChatMember {
+  return {
+    ...m,
+    lastReadMessageId: m.lastReadMessageId ?? null,
+    joinedMessageId: m.joinedMessageId ?? null,
+    leftAt: m.leftAt ?? null,
+  };
+}

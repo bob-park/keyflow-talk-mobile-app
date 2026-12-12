@@ -1,4 +1,5 @@
-// Mirrors Rust `chat::model`. Optional spec fields arrive as `null`, never missing: serde always writes them.
+// Mirrors Rust `chat::model`. The REST server leaves `null` fields out (seen on members), unlike DESK's serde;
+// members get them back in `withMemberNulls`.
 
 /** Mirrors `schema-chat-room-response`. */
 export interface ChatRoom {

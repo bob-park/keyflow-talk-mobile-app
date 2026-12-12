@@ -8,8 +8,11 @@ import type {
 } from '@/domain/chat/apis/chat.dto';
 import api, { toSearchParams } from '@/shared/api';
 import type { Paged } from '@/shared/api/common.dto';
+import { withMemberNulls } from '@/utils/members';
 
 const ROOM_PAGE_SIZE = 50;
+
+const roomWithNulls = (room: ChatRoom): ChatRoom => ({ ...room, members: (room.members ?? []).map(withMemberNulls) });
 
 const roomUrl = (id: string) => `api/v1/chat/rooms/${id}`;
 const messageUrl = (roomId: string, id: string) => `${roomUrl(roomId)}/messages/${id}`;
@@ -22,11 +25,12 @@ const attachmentUrl = (roomId: string, messageId: string, id: string) =>
 /** The rooms I'm in, newest message first, each with my member and its last message. 50 per page. */
 export async function listRooms(title: string | null, page = 0) {
   const searchParams = toSearchParams({ page, size: ROOM_PAGE_SIZE, title: title?.trim() || null });
-  return api.get('api/v1/chat/rooms/me', { searchParams }).json<Paged<ChatRoom>>();
+  const paged = await api.get('api/v1/chat/rooms/me', { searchParams }).json<Paged<ChatRoom>>();
+  return { ...paged, content: paged.content.map(roomWithNulls) };
 }
 
 export async function getRoom(id: string) {
-  return api.get(roomUrl(id)).json<ChatRoom>();
+  return roomWithNulls(await api.get(roomUrl(id)).json<ChatRoom>());
 }
 
 export async function createRoom(title: string, description: string | null = null) {
@@ -75,22 +79,26 @@ export async function deleteMessage(roomId: string, id: string) {
 // Members
 
 export async function listMembers(roomId: string) {
-  return api.get(`${roomUrl(roomId)}/members`).json<ChatMember[]>();
+  return (await api.get(`${roomUrl(roomId)}/members`).json<ChatMember[]>()).map(withMemberNulls);
 }
 
 export async function inviteMember(roomId: string, userId: string) {
-  return api.post(`${roomUrl(roomId)}/members`, { json: { userId } }).json<ChatMember>();
+  return withMemberNulls(await api.post(`${roomUrl(roomId)}/members`, { json: { userId } }).json<ChatMember>());
 }
 
 /** Mute on or off. The server's PUT replaces every field, so the member is read first and merged. */
 export async function updateMember(roomId: string, id: string, muted: boolean) {
   const { joinedMessageId } = await api.get(memberUrl(roomId, id)).json<ChatMember>();
-  return api.put(memberUrl(roomId, id), { json: { muted, joinedMessageId } }).json<ChatMember>();
+  // `?? null`: the server leaves a null `joinedMessageId` out, and the PUT replaces every field.
+  const json = { muted, joinedMessageId: joinedMessageId ?? null };
+  return withMemberNulls(await api.put(memberUrl(roomId, id), { json }).json<ChatMember>());
 }
 
 /** Moves the member's `lastReadMessageId` to `messageId`. */
 export async function markRead(roomId: string, memberId: string, messageId: string) {
-  return api.post(`${memberUrl(roomId, memberId)}/read`, { json: { messageId } }).json<ChatMember>();
+  return withMemberNulls(
+    await api.post(`${memberUrl(roomId, memberId)}/read`, { json: { messageId } }).json<ChatMember>(),
+  );
 }
 
 /** Tells the room I started or stopped typing; nothing is stored. */
@@ -109,7 +117,7 @@ export async function kickMember(roomId: string, id: string) {
 }
 
 export async function leaveRoom(roomId: string, memberId: string) {
-  return api.post(`${memberUrl(roomId, memberId)}/left`).json<ChatMember>();
+  return withMemberNulls(await api.post(`${memberUrl(roomId, memberId)}/left`).json<ChatMember>());
 }
 
 // Attachments

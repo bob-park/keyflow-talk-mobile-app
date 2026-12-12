@@ -59,3 +59,21 @@ export function toDaySections(blocks: MessageBlock[]): { divider: Divider | null
   }
   return sections;
 }
+
+/** Stable across pending → sent (DESK `messageKey`), so a bubble doesn't remount when its server copy arrives. */
+export const messageKey = (m: ChatMessage) => m.metadata?.clientId ?? m.id;
+
+export type MessageRow =
+  | { kind: 'divider'; key: string; date: Date }
+  | { kind: 'marker'; key: string }
+  | { kind: 'group'; key: string; group: Group };
+
+/** One list row per divider and group, with the read marker as its own row above its group. */
+export function messageRows(blocks: MessageBlock[]): MessageRow[] {
+  return blocks.flatMap((b): MessageRow[] => {
+    if (b.kind === 'divider') return [{ kind: 'divider', key: `day:${b.day}`, date: b.date }];
+    const first = b.messages[0];
+    const row: MessageRow = { kind: 'group', key: first ? messageKey(first) : '', group: b };
+    return b.markerBefore ? [{ kind: 'marker', key: 'marker' }, row] : [row];
+  });
+}

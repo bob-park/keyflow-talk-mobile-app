@@ -1,0 +1,159 @@
+import { Linking, Pressable, Text, View } from 'react-native';
+
+import type { ChatMessage } from '@/domain/chat/apis/chat.dto';
+import ReplyQuote from '@/domain/chat/components/ReplyQuote';
+import { isHttpUrl, splitLinks } from '@/utils/links';
+import { isEdited } from '@/utils/messages';
+import { parseServerDate, relativeTime } from '@/utils/relativeTime';
+import type { TimeDict } from '@/utils/relativeTime';
+import { parseReplyTo } from '@/utils/reply';
+
+import cx from 'classnames';
+import { useTranslation } from 'react-i18next';
+
+export interface MessageActions {
+  onRetry: (message: ChatMessage) => void;
+  /** 답장의 원본 메시지로 간다 */
+  onJump: (messageId: string) => void;
+  /** 길게 누르기 메뉴; 할 수 있는 동작이 없는 메시지(전송 중 등)에는 오지 않는다 */
+  onActions: (message: ChatMessage) => void;
+}
+
+interface MessageBubbleProps extends MessageActions {
+  message: ChatMessage;
+  mine: boolean;
+  /** 꼬리: 상대는 묶음 첫 말풍선 왼쪽 위, 나는 마지막 말풍선 오른쪽 아래 */
+  tail: boolean;
+  /** 묶음 마지막 말풍선만 시간을 보인다 */
+  showTime: boolean;
+  now: Date;
+  time: TimeDict;
+  /** 아직 안 읽은 멤버 수; 0 이면 보이지 않는다 */
+  unread: number;
+  /** 길게 눌러 할 수 있는 동작이 있는지 */
+  hasActions: boolean;
+}
+
+/** 묶음의 한 줄: 말풍선, 그 옆 아래에 안 읽은 수·시간 또는 전송 실패·다시 시도 */
+export default function MessageBubble({
+  message,
+  mine,
+  tail,
+  showTime,
+  now,
+  time,
+  unread,
+  hasActions,
+  onRetry,
+  onJump,
+  onActions,
+}: Readonly<MessageBubbleProps>) {
+  // hooks
+  const { t } = useTranslation();
+
+  // shortcut: 첨부 보기는 Task 10 에서 붙인다; 그때까지 FILE 메시지는 "(파일)" 로 보인다
+  const text = message.deleted
+    ? t('chat.deletedMessage')
+    : message.type === 'FILE'
+      ? t('chat.attachment')
+      : (message.contents ?? '');
+  // 다른 클라이언트가 쓴 값일 수 있다: 모양이 다르면 인용 없이 보인다
+  const reply = message.deleted ? null : parseReplyTo(message.metadata);
+  const edited = !message.deleted && isEdited(message);
+  const shownTime = showTime ? relativeTime(parseServerDate(message.createdDate), now, time) : '';
+  const textClass = message.deleted
+    ? 'text-muted dark:text-muted-dark italic'
+    : mine
+      ? 'text-on-accent dark:text-on-accent-dark'
+      : 'text-content dark:text-content-dark';
+
+  // handle
+  const openLink = (url: string) => {
+    if (isHttpUrl(url)) Linking.openURL(url).catch(() => undefined);
+  };
+
+  return (
+    <View
+      className={cx(
+        'max-w-full flex-row items-end gap-1.5',
+        mine && 'flex-row-reverse',
+        message.pending && 'opacity-60',
+      )}
+    >
+      <Pressable
+        className={cx(
+          'rounded-bubble min-w-0 shrink px-4 py-2.5',
+          message.deleted || !mine ? 'bg-bubble-in dark:bg-bubble-in-dark' : 'bg-accent dark:bg-accent-dark',
+          tail && (mine ? 'rounded-br-[4px]' : 'rounded-tl-[4px]'),
+        )}
+        disabled={!hasActions}
+        accessibilityHint={hasActions ? t('chat.messageActions') : undefined}
+        accessibilityActions={hasActions ? [{ name: 'longpress', label: t('chat.messageActions') }] : undefined}
+        onAccessibilityAction={() => onActions(message)}
+        onLongPress={() => onActions(message)}
+      >
+        {reply && <ReplyQuote reply={reply} mine={mine} onJump={onJump} />}
+        {/* 수정되면 새로 그린다: 안쪽 Text(수정됨)가 붙어도 폭을 다시 재지 않아 글이 잘렸다 */}
+        <Text key={message.lastModifiedDate} className={cx('text-sm leading-5', textClass)} selectable={false}>
+          {message.deleted
+            ? text
+            : splitLinks(text).map((part, i) =>
+                part.kind === 'link' ? (
+                  <Text
+                    key={i}
+                    className="underline"
+                    accessibilityRole="link"
+                    suppressHighlighting={false}
+                    onPress={() => openLink(part.value)}
+                  >
+                    {part.value}
+                  </Text>
+                ) : (
+                  part.value
+                ),
+              )}
+          {edited && <Text className={cx('text-xs', !mine && 'opacity-70')}>{` ${t('chat.edited')}`}</Text>}
+        </Text>
+      </Pressable>
+      {message.failed ? (
+        <View className={cx('flex-none', mine ? 'items-end' : 'items-start')}>
+          <Text className="text-error dark:text-error-dark text-xs leading-4">{t('chat.sendFailed')}</Text>
+          <Pressable
+            className="active:opacity-60"
+            hitSlop={14}
+            accessibilityRole="button"
+            onPress={() => onRetry(message)}
+          >
+            <Text className="text-content dark:text-content-dark text-xs leading-4 font-semibold underline">
+              {t('chat.retry')}
+            </Text>
+          </Pressable>
+        </View>
+      ) : (
+        // 사용자 메시지는 늘 자리를 둔다: 마지막 사람이 읽어 숫자가 사라져도 말풍선 폭이 바뀌지 않게
+        (showTime || message.senderId !== null) && (
+          <View className={cx('min-w-3.5 flex-none', mine ? 'items-end' : 'items-start')}>
+            {unread > 0 && (
+              <Text
+                className="text-content dark:text-content-dark text-xs leading-4 font-semibold tabular-nums"
+                accessibilityLabel={t('chat.unreadBy', { count: unread })}
+              >
+                {unread}
+              </Text>
+            )}
+            {showTime && (
+              <Text
+                className={cx(
+                  'text-xs leading-4 tabular-nums',
+                  message.pending ? 'text-content dark:text-content-dark' : 'text-muted dark:text-muted-dark',
+                )}
+              >
+                {shownTime}
+              </Text>
+            )}
+          </View>
+        )
+      )}
+    </View>
+  );
+}

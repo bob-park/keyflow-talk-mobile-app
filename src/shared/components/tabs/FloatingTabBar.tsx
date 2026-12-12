@@ -11,6 +11,7 @@ import Animated, {
 
 import { GlassView, isLiquidGlassAvailable } from 'expo-glass-effect';
 import type { BottomTabBarProps } from 'expo-router/js-tabs';
+import { getFocusedRouteNameFromRoute } from 'expo-router/react-navigation';
 
 import cx from 'classnames';
 import { useColorScheme } from 'nativewind';
@@ -137,6 +138,10 @@ export default function FloatingTabBar({
       ],
     };
   });
+
+  // 탭 안 stack 의 첫 화면에서만 보인다: 대화방·새 방·초대·멤버·이미지 보기에서는 숨긴다
+  const nested = getFocusedRouteNameFromRoute(state.routes[state.index]);
+  if (nested !== undefined && nested !== 'index') return null;
 
   return (
     <View

@@ -1,7 +1,7 @@
 {
   "name": "template-expo-app",
   "main": "expo-router/entry",
-  "version": "0.0.0-rc1-20260630",
+  "version": "0.0.0",
   "scripts": {
     "start": "expo start",
     "reset-project": "node ./scripts/reset-project.js",

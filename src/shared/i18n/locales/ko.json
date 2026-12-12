@@ -1,18 +1,53 @@
 {
   "tabs": {
-    "home": "홈",
-    "schedule": "일정",
-    "notification": "공지",
-    "profile": "내 정보"
+    "chats": "채팅",
+    "settings": "설정"
   },
   "login": {
     "title": "keyflow-talk"
   },
   "chat": {
+    "searchRooms": "대화방 검색",
+    "newRoom": "새 대화방",
+    "emptyRooms": "첫 대화방을 만들어 보세요.",
+    "noMatches": "검색과 일치하는 대화방이 없어요.",
+    "noMessages": "아직 메시지가 없어요",
+    "deletedMessage": "삭제된 메시지예요",
+    "attachment": "(파일)",
+    "unread": "안 읽은 메시지 {{n}}개",
+    "muted": "알림 꺼짐",
+    "roomActions": "대화방 메뉴",
+    "mute": "알림 끄기",
+    "unmute": "알림 켜기",
+    "pin": "고정",
+    "unpin": "고정 해제",
+    "pinnedSection": "고정됨",
+    "chatsSection": "대화방",
+    "leave": "대화방 나가기",
+    "leaveConfirmTitle": "이 대화방을 나갈까요?",
+    "leaveConfirmBody": "다시 초대받기 전까지 메시지를 받지 않아요.",
+    "leaveConfirm": "대화방 나가기",
+    "cancel": "취소",
+    "tryAgain": "다시 시도",
     "notAllowed": "이 대화방에서는 더 이상 할 수 없는 작업이에요.",
     "editFailed": "메시지를 수정하지 못했어요. 다시 시도해 주세요.",
     "deleteFailed": "메시지를 삭제하지 못했어요. 다시 시도해 주세요.",
     "networkError": "서버에 연결할 수 없어요. 네트워크를 확인해 주세요.",
     "serverError": "서버가 요청을 처리하지 못했어요. 잠시 후 다시 시도해 주세요."
+  },
+  "time": {
+    "justNow": "방금 전",
+    "minutesAgo": "{{n}}분 전",
+    "hoursAgo": "{{n}}시간 전",
+    "daysAgo": "{{n}}일 전",
+    "weekdays": [
+      "일",
+      "월",
+      "화",
+      "수",
+      "목",
+      "금",
+      "토"
+    ]
   }
 }

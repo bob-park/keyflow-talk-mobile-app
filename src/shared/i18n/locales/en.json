@@ -1,18 +1,53 @@
 {
   "tabs": {
-    "home": "Home",
-    "schedule": "Schedule",
-    "notification": "Notifications",
-    "profile": "Profile"
+    "chats": "Chats",
+    "settings": "Settings"
   },
   "login": {
     "title": "keyflow-talk"
   },
   "chat": {
+    "searchRooms": "Search rooms",
+    "newRoom": "New room",
+    "emptyRooms": "Create your first room.",
+    "noMatches": "No rooms match your search.",
+    "noMessages": "No messages yet",
+    "deletedMessage": "Message deleted",
+    "attachment": "(File)",
+    "unread": "{{n}} unread",
+    "muted": "Notifications off",
+    "roomActions": "Room options",
+    "mute": "Turn off notifications",
+    "unmute": "Turn on notifications",
+    "pin": "Pin",
+    "unpin": "Unpin",
+    "pinnedSection": "Pinned",
+    "chatsSection": "Rooms",
+    "leave": "Leave room",
+    "leaveConfirmTitle": "Leave this room?",
+    "leaveConfirmBody": "You will stop getting its messages until someone invites you back.",
+    "leaveConfirm": "Leave room",
+    "cancel": "Cancel",
+    "tryAgain": "Try again",
     "notAllowed": "You can't do that in this room anymore.",
     "editFailed": "Couldn't edit the message. Try again.",
     "deleteFailed": "Couldn't delete the message. Try again.",
     "networkError": "Can't reach the server. Check your connection.",
     "serverError": "The server couldn't handle the request. Try again in a moment."
+  },
+  "time": {
+    "justNow": "just now",
+    "minutesAgo": "{{n}}m ago",
+    "hoursAgo": "{{n}}h ago",
+    "daysAgo": "{{n}}d ago",
+    "weekdays": [
+      "Sun",
+      "Mon",
+      "Tue",
+      "Wed",
+      "Thu",
+      "Fri",
+      "Sat"
+    ]
   }
 }

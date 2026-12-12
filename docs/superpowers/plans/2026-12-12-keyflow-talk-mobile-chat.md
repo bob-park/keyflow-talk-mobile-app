@@ -290,3 +290,15 @@
 - [ ] **Step 2:** config·로고 컴포넌트·로더·로그인 수정
 - [ ] **Step 3:** `npx expo prebuild --clean --platform ios` + `yarn ios`: 홈 화면 아이콘, 앱 이름 "KeyFlow Talk", 실행 시 스플래시 애니메이션 light/dark, 로그인 화면 로고 확인 (시뮬레이터 스크린샷을 리포트에 첨부 경로로)
 - [ ] **Step 4:** `yarn test && yarn lint && yarn prettier`, Commit `feat: 앱 이름·아이콘·스플래시를 KeyFlow Talk 브랜드로 변경`
+
+### Task 15: NativeWind / react-native-css 업그레이드로 아이콘 폰트 로딩 수정 (사용자 결정 2026-12-12, Task 11 직후 실행)
+
+원인: `react-native-css@3.1.0-rc.0` 의 `react-native` re-export 에 RN 0.88 의 `AssetRegistry` 가 없어 expo-asset → expo-font 로딩이 `getAssetByID of undefined` 로 실패(Ionicons/MaterialIcons 미표시).
+
+**Files:** `package.json`, `yarn.lock`, 필요 시 `metro.config.js`, `babel.config.js`, `postcss.config.*`, `src/app/global.css`, 깨진 스타일이 있는 컴포넌트
+
+- [ ] **Step 1:** ctx7 로 NativeWind v5 / react-native-css v4 마이그레이션 문서 확인(`npx ctx7@latest library "NativeWind" "v5 rc2 react-native-css 4 migration"`)
+- [ ] **Step 2:** `yarn add nativewind@5.0.0-rc.2 react-native-css@4.0.0-rc.1` 후 문서대로 설정 변경
+- [ ] **Step 3:** `yarn ios`(prebuild --clean 금지, 로그인 유지): 실행 시 `getAssetByID` 레드박스가 없고 탭 바 Ionicons·로그인 아이콘이 보이는지 확인
+- [ ] **Step 4:** 기존 화면 회귀 확인 — 방 목록, 대화방(말풍선·구분선·입력창), 첨부, 방 관리, 설정의 light/dark 스크린샷을 이전 태스크 스크린샷과 비교. 깨진 클래스만 수정
+- [ ] **Step 5:** `yarn test && yarn lint && yarn prettier`, Commit `build: nativewind rc.2 / react-native-css 4 로 올려 아이콘 폰트 로딩 수정`

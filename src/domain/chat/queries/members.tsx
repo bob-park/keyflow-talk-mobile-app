@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 
 import { Alert } from 'react-native';
 
+import { useIsFocused } from 'expo-router';
+
 import { queryOptions, useIsMutating, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { DefaultError, QueryClient } from '@tanstack/react-query';
 
@@ -128,7 +130,10 @@ export function useMarkRead(roomId: string, myId: string, seenId: string | null)
 
   // hooks
   const queryClient = useQueryClient();
-  const focused = useAppActive();
+  const appActive = useAppActive();
+  // members, invite or the viewer pushed over the room: it isn't being read
+  const screenFocused = useIsFocused();
+  const focused = appActive && screenFocused;
 
   // queries
   const { data: members } = useQuery(membersQuery(roomId));

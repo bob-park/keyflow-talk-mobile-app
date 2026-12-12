@@ -35,7 +35,7 @@ const attachmentUrl = (roomId: string, messageId: string, id: string) =>
 export async function listRooms(title: string | null, page = 0) {
   const searchParams = toSearchParams({ page, size: ROOM_PAGE_SIZE, title: title?.trim() || null });
   const paged = await api.get('api/v1/chat/rooms/me', { searchParams }).json<Paged<ChatRoom>>();
-  return { ...paged, content: paged.content.map(roomWithNulls) };
+  return { ...paged, content: (paged.content ?? []).map(roomWithNulls) };
 }
 
 export async function getRoom(id: string) {
@@ -44,12 +44,6 @@ export async function getRoom(id: string) {
 
 export async function createRoom(title: string, description: string | null = null) {
   return roomWithNulls(await api.post('api/v1/chat/rooms', { json: { title, description } }).json<ChatRoom>());
-}
-
-/** The server replaces `metadata` wholesale, so the room's current one is read and sent back. */
-export async function updateRoom(id: string, title: string, description: string | null) {
-  const { metadata } = await getRoom(id);
-  return roomWithNulls(await api.put(roomUrl(id), { json: { title, description, metadata } }).json<ChatRoom>());
 }
 
 export async function deleteRoom(id: string) {

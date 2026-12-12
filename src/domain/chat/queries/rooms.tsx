@@ -12,10 +12,10 @@ import {
   leaveRoom,
   listMessages,
   listRooms,
-  updateRoom,
 } from '@/domain/chat/apis/chat';
 import type { ChatMember, ChatRoom } from '@/domain/chat/apis/chat.dto';
 import { membersQuery, membersQueryKey, unreadQueryKey, useChatFailure } from '@/domain/chat/queries/members';
+import { messagesQueryKey } from '@/domain/chat/queries/messages';
 import { usePinnedRoomIds } from '@/domain/chat/queries/pins';
 import type { UserSummary } from '@/domain/users/apis/users.dto';
 import { userSummaryQuery } from '@/domain/users/queries/userSummary';
@@ -200,28 +200,6 @@ export function useCreateRoom({ onSuccess, onError }: QueryMutationHandle<Create
   return { createRoom: mutate, isLoading: isPending };
 }
 
-/** Edit form: failures show inline in the form (`onError`). */
-export function useUpdateRoom({ onSuccess, onError }: QueryMutationHandle<ChatRoom> = {}) {
-  // hooks
-  const queryClient = useQueryClient();
-
-  // queries
-  const { mutate, isPending } = useMutation<
-    ChatRoom,
-    DefaultError,
-    { id: string; title: string; description: string | null }
-  >({
-    mutationFn: ({ id, title, description }) => updateRoom(id, title, description),
-    onSuccess: (room) => {
-      queryClient.invalidateQueries({ queryKey: ['chat', 'rooms'] });
-      onSuccess?.(room);
-    },
-    onError: (err) => onError?.(err.message),
-  });
-
-  return { updateRoom: mutate, isLoading: isPending };
-}
-
 /** Leaving or deleting the open room closes it, and its pin goes too. */
 function useRoomGone() {
   // store
@@ -234,9 +212,11 @@ function useRoomGone() {
   return (roomId: string) => {
     if (useStore.getState().selectedRoomId === roomId) selectRoom(null);
     queryClient.invalidateQueries({ queryKey: ['chat', 'rooms'] });
-    queryClient.invalidateQueries({ queryKey: membersQueryKey(roomId) });
     setRoomPinned(roomId, false);
+    // a cached 403/404 would bounce me out of the room if I'm invited back
     queryClient.removeQueries({ queryKey: ['chat', 'room', roomId] });
+    queryClient.removeQueries({ queryKey: membersQueryKey(roomId) });
+    queryClient.removeQueries({ queryKey: messagesQueryKey(roomId) });
   };
 }
 

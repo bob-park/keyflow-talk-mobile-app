@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useLocalSearchParams, useRouter } from 'expo-router';
 
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 
 import type { ChatMessage } from '@/domain/chat/apis/chat.dto';
 import Composer from '@/domain/chat/components/Composer';
@@ -13,8 +13,8 @@ import MessageActionsSheet from '@/domain/chat/components/MessageActionsSheet';
 import MessageList from '@/domain/chat/components/MessageList';
 import RoomActionsSheet from '@/domain/chat/components/RoomActionsSheet';
 import RoomHeader from '@/domain/chat/components/RoomHeader';
-import { membersQuery } from '@/domain/chat/queries/members';
-import { useMessages } from '@/domain/chat/queries/messages';
+import { membersQuery, membersQueryKey } from '@/domain/chat/queries/members';
+import { messagesQueryKey, useMessages } from '@/domain/chat/queries/messages';
 import { useRooms } from '@/domain/chat/queries/rooms';
 import { useStore } from '@/shared/store/rootStore';
 import { activeMembers } from '@/utils/members';
@@ -42,6 +42,7 @@ export default function ChatRoom() {
   const { t } = useTranslation();
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const queryClient = useQueryClient();
 
   // queries
   const { rooms, settled } = useRooms('');
@@ -61,8 +62,13 @@ export default function ChatRoom() {
     return () => {
       selectRoom(null);
       setEditing(null);
+      // 강퇴로 남은 403/404 캐시가 다시 초대된 뒤에도 방을 바로 닫게 하지 않도록 비운다
+      if (goneRef.current) {
+        queryClient.removeQueries({ queryKey: membersQueryKey(roomId) });
+        queryClient.removeQueries({ queryKey: messagesQueryKey(roomId) });
+      }
     };
-  }, [roomId, selectRoom, setEditing]);
+  }, [roomId, selectRoom, setEditing, queryClient]);
 
   useEffect(() => {
     if (!gone || goneRef.current) return;

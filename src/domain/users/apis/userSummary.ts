@@ -14,7 +14,7 @@ export async function searchUsers(username: string, page = 0) {
   return api.get('api/v1/users/summaries', { searchParams }).json<Paged<UserSummary>>();
 }
 
-/** Needs no token and isn't cached by the server. */
+/** Isn't cached by the server; `UserAvatar` sends the access token with it. */
 export function avatarUrl(id: string) {
   return `${process.env.EXPO_PUBLIC_API_HOST}/api/v1/users/${id}/avatar`;
 }

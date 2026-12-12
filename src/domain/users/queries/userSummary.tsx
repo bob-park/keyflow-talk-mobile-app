@@ -50,7 +50,7 @@ export function useUserSearch(username: string) {
   });
 
   // memorize
-  const users = useMemo(() => data?.pages.flatMap((p) => p.content) ?? NO_USERS, [data]);
+  const users = useMemo(() => data?.pages.flatMap((p) => p.content ?? []) ?? NO_USERS, [data]);
 
   return {
     users,

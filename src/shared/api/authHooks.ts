@@ -11,6 +11,11 @@ export function setAuthHandlers(h: AuthHandlers | null): void {
   handlers = h;
 }
 
+/** The handlers registered while logged in, read at call time (the chat socket's token source). */
+export function getAuthHandlers(): AuthHandlers | null {
+  return handlers;
+}
+
 export function createAuthHooks(get: () => AuthHandlers | null): {
   beforeRequest: BeforeRequestHook[];
   afterResponse: AfterResponseHook[];

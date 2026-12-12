@@ -1,0 +1,170 @@
+import { useEffect, useRef, useState } from 'react';
+
+import { AppState, type AppStateStatus } from 'react-native';
+
+import { useQueryClient } from '@tanstack/react-query';
+
+import type { ChatMember, ChatMessage, ChatRoom } from '@/domain/chat/apis/chat.dto';
+import { membersQueryKey } from '@/domain/chat/queries/members';
+import { applyServerMessage, messagesQueryKey, restartFirstLoad } from '@/domain/chat/queries/messages';
+import { nextSocketAction, queueEvent, roomTopics, userQueue } from '@/domain/chat/realtime/events';
+import { createChatSocket } from '@/domain/chat/realtime/socket';
+import type { ConnectionState } from '@/domain/chat/store/chat.state';
+import { getAuthHandlers } from '@/shared/api/authHooks';
+import { useStore } from '@/shared/store/rootStore';
+import { applyMemberEvent } from '@/utils/members';
+import { isCatchUp } from '@/utils/messages';
+import { hasRoom, mapRoomPages } from '@/utils/rooms';
+import type { RoomPages } from '@/utils/rooms';
+
+/** What a dropped link (or the gap before the first subscribe) can leave stale. */
+const CATCH_UP_KEYS = [
+  ['chat', 'messages'],
+  ['chat', 'rooms'],
+  ['chat', 'unread'],
+  ['chat', 'members'],
+];
+
+/**
+ * Mount once, in the signed-in area: runs the STOMP socket while the app is in the foreground, feeds messages into the
+ * caches, tracks the connection, and keeps the subscription on the open room (the user queue, always subscribed,
+ * brings the other rooms' news). Member events (a read, a mute, typing) patch the members lists; an invite reloads the
+ * rooms list. Unmounting is sign-out: the socket stops and the chat session state is reset.
+ */
+export default function useChatEvents() {
+  // store
+  const selectedRoomId = useStore((s) => s.selectedRoomId);
+  const myId = useStore((s) => s.userinfo)?.sub ?? '';
+  const clearTyping = useStore((s) => s.clearTyping);
+  const resetChat = useStore((s) => s.resetChat);
+
+  // hooks
+  const queryClient = useQueryClient();
+
+  // ref
+  // The handlers below are set up once; they read my id as of each event.
+  const myIdRef = useRef(myId);
+  myIdRef.current = myId;
+
+  // state
+  const [socket] = useState(() =>
+    createChatSocket({
+      getToken: () => getAuthHandlers()?.getAccessToken() ?? '',
+      refreshToken: () => getAuthHandlers()?.refreshAccessToken() ?? Promise.reject(new Error('signed out')),
+      // Every arrival at `connected` reloads what the socket may have missed meanwhile.
+      onState: (next: ConnectionState) => {
+        const { connection, clearTyping, setConnection } = useStore.getState();
+        if (isCatchUp(connection, next)) {
+          for (const queryKey of CATCH_UP_KEYS) {
+            queryClient.invalidateQueries({ queryKey });
+            // A first load in flight would only be joined; it may predate the subscribe.
+            for (const q of queryClient.getQueryCache().findAll({ queryKey })) {
+              restartFirstLoad(queryClient, q.queryKey);
+            }
+          }
+        }
+        // Typing marks can't be trusted across a dropped link: their `false` may have been missed.
+        if (next !== 'connected') clearTyping();
+        setConnection(next);
+      },
+    }),
+  );
+
+  // handlers
+  const handlersRef = useRef({
+    message: (roomId: string, message: ChatMessage) => {
+      // Their message is what the typing dots were announcing.
+      if (message.senderId) useStore.getState().setTyping(roomId, message.senderId, null);
+      // A room the list hasn't loaded (the first message right after an invite): the patch below can't add it.
+      const lists = queryClient.getQueriesData<RoomPages>({ queryKey: ['chat', 'rooms'] }).map(([, data]) => data);
+      const known = hasRoom(lists, roomId);
+      applyServerMessage(queryClient, roomId, message, { myId: myIdRef.current });
+      // After the apply, and joining a rooms read it has just restarted, so one message costs one request.
+      if (!known) queryClient.invalidateQueries({ queryKey: ['chat', 'rooms'] }, { cancelRefetch: false });
+    },
+    // A member of the open room read up to a message or otherwise changed: patch the lists that hold members, so the
+    // per-message unread counts drop at once. A typing mark is not a change to the member.
+    member: (roomId: string, member: ChatMember) => {
+      if (typeof member.typing === 'boolean') {
+        // Never my own typing, nor someone who has left.
+        if (member.userId !== myIdRef.current && member.leftAt === null) {
+          useStore.getState().setTyping(roomId, member.userId, member.typing ? Date.now() : null);
+        }
+        return;
+      }
+      const key = membersQueryKey(roomId);
+      const list = queryClient.getQueryData<ChatMember[]>(key);
+      const next = list && applyMemberEvent(list, member);
+      if (!next) {
+        // Not loaded, someone new, or someone who left: the server's list is the answer.
+        queryClient.invalidateQueries({ queryKey: key });
+        return;
+      }
+      queryClient.setQueryData(key, next);
+      // The room list carries my own member; keep its read position in step.
+      queryClient.setQueriesData<RoomPages>({ queryKey: ['chat', 'rooms'] }, (old) =>
+        mapRoomPages(old, (rooms) =>
+          rooms.some((r) => r.id === roomId && r.members?.some((m) => m.id === member.id))
+            ? rooms.map((r) =>
+                r.id === roomId ? { ...r, members: applyMemberEvent(r.members, member) ?? r.members } : r,
+              )
+            : rooms,
+        ),
+      );
+    },
+  });
+
+  // useEffect
+  // The socket runs only in the foreground. Unmount is sign-out.
+  useEffect(() => {
+    if (AppState.currentState === 'active') socket.start();
+    // RN types `currentState` as a plain string.
+    let prev = (AppState.currentState ?? 'unknown') as AppStateStatus;
+    const subscription = AppState.addEventListener('change', (next) => {
+      const action = nextSocketAction(prev, next);
+      prev = next;
+      if (action === 'start') socket.start();
+      if (action === 'stop') socket.stop();
+    });
+
+    return () => {
+      subscription.remove();
+      socket.stop();
+      resetChat();
+    };
+  }, [socket, resetChat]);
+
+  // A user queue notification is a room: with a last message, that message; without one, I was invited.
+  useEffect(() => {
+    if (!myId) return;
+
+    return socket.subscribe(userQueue(myId), (body) => {
+      const room = body as ChatRoom;
+      const event = queueEvent(room);
+      if (event.kind === 'message') handlersRef.current.message(room.id, event.message);
+      else queryClient.invalidateQueries({ queryKey: ['chat', 'rooms'] });
+    });
+  }, [socket, myId, queryClient]);
+
+  // Only the open room's topics are subscribed.
+  useEffect(() => {
+    if (!selectedRoomId) return;
+
+    const topics = roomTopics(selectedRoomId);
+    const offMessages = socket.subscribe(topics.messages, (body) =>
+      handlersRef.current.message(selectedRoomId, body as ChatMessage),
+    );
+    const offMembers = socket.subscribe(topics.members, (body) =>
+      handlersRef.current.member(selectedRoomId, body as ChatMember),
+    );
+    // Edits and deletes made while this room wasn't subscribed never arrived. Reload after the subscribe is on its way.
+    queryClient.invalidateQueries({ queryKey: messagesQueryKey(selectedRoomId) });
+
+    return () => {
+      offMessages();
+      offMembers();
+      // A room that is no longer subscribed sends no `typing: false`, so its marks go with it.
+      clearTyping(selectedRoomId);
+    };
+  }, [socket, selectedRoomId, queryClient, clearTyping]);
+}

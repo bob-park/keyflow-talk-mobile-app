@@ -1,5 +1,9 @@
+import useChatEvents from '@/domain/chat/queries/realtime';
 import JsTabs from '@/shared/components/tabs/JsTabs';
 
 export default function TabLayout() {
+  // Mounted once in the signed-in area: the realtime socket lives as long as this layout.
+  useChatEvents();
+
   return <JsTabs />;
 }

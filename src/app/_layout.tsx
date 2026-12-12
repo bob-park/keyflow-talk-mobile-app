@@ -1,6 +1,6 @@
 import { useContext } from 'react';
 
-import { Stack } from 'expo-router';
+import { DarkTheme, DefaultTheme, ThemeProvider as NavigationThemeProvider, Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 
 import '@/app/global.css';
@@ -25,21 +25,27 @@ const RootStackLayout = () => {
   const { colorScheme } = useColorScheme();
 
   const isDark = colorScheme === 'dark';
+  // 모든 (중첩) 스택의 화면 배경이 이 테마를 칠한다. 없으면 react-navigation 기본(밝은) 테마가 깔린다
+  const navigationTheme = isDark
+    ? { ...DarkTheme, colors: { ...DarkTheme.colors, background: '#1b1b1b' } }
+    : { ...DefaultTheme, colors: { ...DefaultTheme.colors, background: '#f1f1f1' } };
 
   return (
-    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: isDark ? '#1b1b1b' : '#f1f1f1' } }}>
-      {/*
+    <NavigationThemeProvider value={navigationTheme}>
+      <Stack screenOptions={{ headerShown: false }}>
+        {/*
         가드에 막혔을 때 갈 곳을 명시한다. 생략하면 expo-router 가 첫 화면을 자동으로 고르는데,
         (tabs) 레이아웃이 _layout.ios.tsx 처럼 플랫폼 파일이면 '/(tabs)/_layout.ios' 로 이동해 404 가 된다.
       */}
-      <Stack.Protected guard={isLoggedIn} redirectTo="/login">
-        <Stack.Screen name="(tabs)" />
-      </Stack.Protected>
-      <Stack.Protected guard={!isLoggedIn} redirectTo="/chats">
-        <Stack.Screen name="login" />
-        <Stack.Screen name="oauth/callback" />
-      </Stack.Protected>
-    </Stack>
+        <Stack.Protected guard={isLoggedIn} redirectTo="/login">
+          <Stack.Screen name="(tabs)" />
+        </Stack.Protected>
+        <Stack.Protected guard={!isLoggedIn} redirectTo="/chats">
+          <Stack.Screen name="login" />
+          <Stack.Screen name="oauth/callback" />
+        </Stack.Protected>
+      </Stack>
+    </NavigationThemeProvider>
   );
 };
 

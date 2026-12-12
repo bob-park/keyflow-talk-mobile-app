@@ -3,8 +3,11 @@
     "chats": "채팅",
     "settings": "설정"
   },
+  "app": {
+    "name": "KeyFlow Talk"
+  },
   "login": {
-    "title": "keyflow-talk"
+    "title": "KeyFlow Talk"
   },
   "chat": {
     "searchRooms": "대화방 검색",

@@ -4,7 +4,7 @@ import { version } from './package.json';
 
 export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
-  name: 'keyflow-talk',
+  name: 'KeyFlow Talk',
   slug: 'keyflow-talk',
   version,
   orientation: 'portrait',
@@ -13,7 +13,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   userInterfaceStyle: 'automatic',
   ios: {
     supportsTablet: true,
-    icon: './assets/expo.icon',
+    icon: './assets/images/icon.png',
     bundleIdentifier: 'com.malgn.keyflow-talk',
     infoPlist: {
       ITSAppUsesNonExemptEncryption: false,
@@ -23,7 +23,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   android: {
     package: 'com.malgn.keyflowtalk',
     adaptiveIcon: {
-      backgroundColor: '#E6F4FE',
+      backgroundColor: '#161616',
       foregroundImage: './assets/images/android-icon-foreground.png',
       backgroundImage: './assets/images/android-icon-background.png',
       monochromeImage: './assets/images/android-icon-monochrome.png',
@@ -42,7 +42,15 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     [
       'expo-splash-screen',
       {
-        backgroundColor: '#208AEF',
+        // body 색 배경만: 로고는 이어지는 AnimateAppLoader 가 그린다(완성 로고가 먼저 보였다 사라지는 깜빡임 방지).
+        // iOS 는 투명 이미지: 이미지가 없으면 플러그인이 배경색을 스토리보드에 넣지 않고 systemBackground(흰/검정)로 남긴다.
+        // Android 12+ 는 시스템이 아이콘을 잠깐 보여 주므로 이미지를 둔다.
+        backgroundColor: '#f1f1f1',
+        dark: { backgroundColor: '#1b1b1b' },
+        ios: {
+          image: './assets/images/splash-blank.png',
+          imageWidth: 1,
+        },
         android: {
           image: './assets/images/splash-icon.png',
           imageWidth: 76,

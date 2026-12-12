@@ -3,8 +3,11 @@
     "chats": "Chats",
     "settings": "Settings"
   },
+  "app": {
+    "name": "KeyFlow Talk"
+  },
   "login": {
-    "title": "keyflow-talk"
+    "title": "KeyFlow Talk"
   },
   "chat": {
     "searchRooms": "Search rooms",

@@ -8,12 +8,11 @@ import * as WebBrowser from 'expo-web-browser';
 
 import { MaterialIcons } from '@expo/vector-icons';
 
-import SplashLottie from '@/assets/lotties/splash-lottie.json';
+import KeyflowLogo from '@/shared/components/logo/KeyflowLogo';
 import { AuthContext, discovery, redirectUri } from '@/shared/providers/auth/AuthProvider';
 import delay from '@/utils/delay';
 
 import cx from 'classnames';
-import LottieView from 'lottie-react-native';
 import { useColorScheme } from 'nativewind';
 import { useTranslation } from 'react-i18next';
 
@@ -75,8 +74,8 @@ export default function LoginPage() {
 
   return (
     <View className="bg-body dark:bg-body-dark flex size-full flex-col items-center justify-center gap-10 p-10">
-      <View className="flex flex-col items-center justify-center">
-        <LottieView style={{ width: 150, height: 150 }} source={SplashLottie} autoPlay loop />
+      <View className="flex flex-col items-center justify-center gap-4">
+        <KeyflowLogo size={96} />
 
         <View className="">
           <Text className="text-content dark:text-content-dark text-4xl font-semibold">{t('login.title')}</Text>

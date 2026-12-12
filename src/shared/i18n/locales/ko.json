@@ -7,7 +7,9 @@
     "name": "KeyFlow Talk"
   },
   "login": {
-    "title": "KeyFlow Talk"
+    "title": "KeyFlow Talk",
+    "submit": "로그인",
+    "loggingIn": "로그인 중"
   },
   "chat": {
     "searchRooms": "대화방 검색",

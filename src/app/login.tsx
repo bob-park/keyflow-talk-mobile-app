@@ -105,7 +105,7 @@ export default function LoginPage() {
               'text-content dark:text-content-dark': isLoggingIn,
             })}
           >
-            {isLoggingIn ? '로그인 중' : '로그인'}
+            {isLoggingIn ? t('login.loggingIn') : t('login.submit')}
           </Text>
         </TouchableOpacity>
       </View>

@@ -7,7 +7,9 @@
     "name": "KeyFlow Talk"
   },
   "login": {
-    "title": "KeyFlow Talk"
+    "title": "KeyFlow Talk",
+    "submit": "Log in",
+    "loggingIn": "Logging in"
   },
   "chat": {
     "searchRooms": "Search rooms",

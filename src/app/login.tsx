@@ -44,8 +44,17 @@ export default function LoginPage() {
     discovery,
   );
 
+  // handle
+  const showLoginFailed = () => {
+    setLoginFailed(true);
+    // iOS 는 accessibilityLiveRegion 을 읽지 않는다
+    AccessibilityInfo.announceForAccessibility(t('login.failed'));
+  };
+
   // useEffect
   useEffect(() => {
+    // 인증 서버가 오류로 돌려보낸 경우; 취소·닫기(cancel/dismiss)는 사용자가 고른 것이라 알리지 않는다
+    if (response?.type === 'error') showLoginFailed();
     if (response?.type === 'success') {
       setIsLoggingIn(true);
 
@@ -71,9 +80,7 @@ export default function LoginPage() {
           console.error(err);
           // 버튼을 다시 쓸 수 있게 한다: 그대로 두면 "로그인 중" 에 멈춰 앱을 껐다 켜야 했다
           setIsLoggingIn(false);
-          setLoginFailed(true);
-          // iOS 는 accessibilityLiveRegion 을 읽지 않는다
-          AccessibilityInfo.announceForAccessibility(t('login.failed'));
+          showLoginFailed();
         });
     }
   }, [response]);

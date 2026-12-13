@@ -134,7 +134,7 @@ export default function Composer({ roomId, editing }: Readonly<ComposerProps>) {
       )}
       <TextInput
         ref={inputRef}
-        className="text-content dark:text-content-dark mx-4 pt-2.5 pb-1 text-sm leading-5"
+        className="text-content dark:text-content-dark mx-4 pt-2.5 pb-1 text-sm"
         style={{ maxHeight: INPUT_MAX_HEIGHT }}
         value={text}
         multiline

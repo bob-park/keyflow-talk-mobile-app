@@ -168,7 +168,7 @@ export default function RoomItem({
                 {title}
               </Text>
               {muted && <Icon name="bellOff" size={13} color={mutedColor} />}
-              <Text className="text-muted dark:text-muted-dark ml-auto text-[11px] tabular-nums">{when}</Text>
+              <Text className="text-muted dark:text-muted-dark ml-auto text-xs tabular-nums">{when}</Text>
             </View>
             <View className="mt-0.5 flex-row items-center gap-1.5">
               <Text className="text-muted dark:text-muted-dark flex-1 text-xs" numberOfLines={1}>
@@ -182,7 +182,7 @@ export default function RoomItem({
                     muted ? 'bg-muted dark:bg-muted-dark' : 'bg-accent dark:bg-accent-dark',
                   )}
                 >
-                  <Text className="text-on-accent dark:text-on-accent-dark text-center text-[10px] leading-4 font-semibold">
+                  <Text className="text-on-accent dark:text-on-accent-dark text-center text-xs font-semibold">
                     {badge}
                   </Text>
                 </View>

@@ -76,7 +76,7 @@ export default function AnimateAppLoader({ children }: Readonly<{ children: Reac
         >
           <KeyflowLogo size={84} animated={!reduceMotion} onAnimationEnd={handleLogoEnd} />
           <Animated.View style={nameStyle}>
-            <Text className="text-content dark:text-content-dark text-[17px] font-semibold">{t('app.name')}</Text>
+            <Text className="text-content dark:text-content-dark text-xl font-semibold">{t('app.name')}</Text>
           </Animated.View>
         </Animated.View>
       )}

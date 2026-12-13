@@ -66,8 +66,8 @@ export default function FileRow({ attachment: a, progress, busy, onShare, onLong
       accessibilityActions={onLongPress ? [{ name: 'longpress', label: t('chat.messageActions') }] : undefined}
       onAccessibilityAction={onLongPress}
     >
-      <View className={cx('rounded-inner size-10 items-center justify-center', BADGE_BG[badge.kind])}>
-        <Text className={cx('text-[10px] font-bold', BADGE_TEXT[badge.kind])}>{badge.label}</Text>
+      <View className={cx('rounded-inner min-h-10 min-w-10 items-center justify-center', BADGE_BG[badge.kind])}>
+        <Text className={cx('text-xs font-bold', BADGE_TEXT[badge.kind])}>{badge.label}</Text>
       </View>
       <View className="min-w-0 flex-1">
         <Text className="text-content dark:text-content-dark text-sm" numberOfLines={1} ellipsizeMode="middle">

@@ -128,7 +128,7 @@ export default function NewChat() {
           {(!direct || typedTitle.trim() === '') && (
             <Text
               className={cx(
-                'rounded-element ml-2 px-1.5 py-px text-[10px] font-semibold',
+                'rounded-element ml-2 px-1.5 py-px text-xs font-semibold',
                 direct
                   ? 'bg-success-muted dark:bg-success-muted-dark text-success-text dark:text-success-text-dark'
                   : 'bg-error-muted dark:bg-error-muted-dark text-error-text dark:text-error-text-dark',

@@ -36,10 +36,10 @@ export function EditBar({
   return (
     <View className="flex-row items-center gap-1 pt-2 pl-4">
       <View className="border-accent dark:border-accent-dark min-w-0 flex-1 border-l-2 pl-[7px]">
-        <Text className="text-content dark:text-content-dark text-xs leading-4 font-semibold" numberOfLines={1}>
+        <Text className="text-content dark:text-content-dark text-xs font-semibold" numberOfLines={1}>
           {title}
         </Text>
-        <Text className="text-muted dark:text-muted-dark text-xs leading-4" numberOfLines={1}>
+        <Text className="text-muted dark:text-muted-dark text-xs" numberOfLines={1}>
           {body}
         </Text>
       </View>

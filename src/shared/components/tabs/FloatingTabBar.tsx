@@ -13,8 +13,10 @@ import { GlassView, isLiquidGlassAvailable } from 'expo-glass-effect';
 import type { BottomTabBarProps } from 'expo-router/js-tabs';
 import { getFocusedRouteNameFromRoute } from 'expo-router/react-navigation';
 
+import { BASE } from '@/utils/fontScale';
+
 import cx from 'classnames';
-import { useColorScheme } from 'nativewind';
+import { VariableContextProvider, useColorScheme } from 'nativewind';
 
 const MAX_ITEM_WIDTH = 112;
 // 탭 바 양옆에 남기는 화면 여백
@@ -143,78 +145,82 @@ export default function FloatingTabBar({
   const nested = getFocusedRouteNameFromRoute(state.routes[state.index]);
   if (nested !== undefined && nested !== 'index') return null;
 
+  // 탭 이름은 글자 크기가 고정이다: 앱 설정은 기준 크기로 되돌리고, OS 글자 크기는 label 의 allowFontScaling={false} 로 막는다
   return (
-    <View
-      className="absolute inset-x-0 items-center"
-      style={{ bottom: Math.max(insets.bottom, TAB_BAR_BOTTOM_MIN) }}
-      pointerEvents="box-none"
-    >
+    <VariableContextProvider value={BASE}>
       <View
-        ref={barRef}
-        // 끌기 첫 순간부터 맞는 위치를 쓰도록 미리 재 둔다(화면 회전·크기 변경 때도 다시 잰다)
-        onLayout={() => barRef.current?.measureInWindow((x: number) => (barXRef.current = x))}
-        {...panResponder.panHandlers}
+        className="absolute inset-x-0 items-center"
+        style={{ bottom: Math.max(insets.bottom, TAB_BAR_BOTTOM_MIN) }}
+        pointerEvents="box-none"
       >
-        <GlassView
-          glassEffectStyle="regular"
-          colorScheme={isDark ? 'dark' : 'light'}
-          isInteractive
-          style={[
-            // overflow: 'hidden' 을 주지 않는다: 누를 때 유리 전체가 살짝 커지는 Liquid Glass 반응(isInteractive)이 잘려 사라진다
-            { flexDirection: 'row', gap: 4, padding: 6, borderRadius: 999 },
-            // Liquid Glass 는 iOS 26+ 만 된다. Android 와 이전 iOS 는 같은 모양의 반투명 면으로 대신한다.
-            !glass && {
-              backgroundColor: isDark ? '#262626f2' : '#fffffff2',
-              borderWidth: 1,
-              borderColor: isDark ? '#525252' : '#ffffff',
-              boxShadow: '0 6px 24px rgba(0, 0, 0, 0.12)',
-            },
-          ]}
+        <View
+          ref={barRef}
+          // 끌기 첫 순간부터 맞는 위치를 쓰도록 미리 재 둔다(화면 회전·크기 변경 때도 다시 잰다)
+          onLayout={() => barRef.current?.measureInWindow((x: number) => (barXRef.current = x))}
+          {...panResponder.panHandlers}
         >
-          <Animated.View
-            pointerEvents="none"
+          <GlassView
+            glassEffectStyle="regular"
+            colorScheme={isDark ? 'dark' : 'light'}
+            isInteractive
             style={[
-              {
-                position: 'absolute',
-                left: PADDING,
-                top: PADDING,
-                // 높이 대신 위아래 고정: 큰 글자로 탭이 커져도 표시가 탭을 덮는다
-                bottom: PADDING,
-                width: itemWidth,
-                borderRadius: ITEM_HEIGHT / 2,
-                backgroundColor: isDark ? '#ffffff1f' : '#0000000f',
+              // overflow: 'hidden' 을 주지 않는다: 누를 때 유리 전체가 살짝 커지는 Liquid Glass 반응(isInteractive)이 잘려 사라진다
+              { flexDirection: 'row', gap: 4, padding: 6, borderRadius: 999 },
+              // Liquid Glass 는 iOS 26+ 만 된다. Android 와 이전 iOS 는 같은 모양의 반투명 면으로 대신한다.
+              !glass && {
+                backgroundColor: isDark ? '#262626f2' : '#fffffff2',
+                borderWidth: 1,
+                borderColor: isDark ? '#525252' : '#ffffff',
+                boxShadow: '0 6px 24px rgba(0, 0, 0, 0.12)',
               },
-              indicatorStyle,
             ]}
-          />
-          {state.routes.map((route, index) => {
-            const { options } = descriptors[route.key];
-            const focused = state.index === index;
-            const color = focused ? (isDark ? '#f1f1f1' : '#1b1b1b') : isDark ? '#a6a6a6' : '#656565';
+          >
+            <Animated.View
+              pointerEvents="none"
+              style={[
+                {
+                  position: 'absolute',
+                  left: PADDING,
+                  top: PADDING,
+                  // 높이 대신 위아래 고정: 큰 글자로 탭이 커져도 표시가 탭을 덮는다
+                  bottom: PADDING,
+                  width: itemWidth,
+                  borderRadius: ITEM_HEIGHT / 2,
+                  backgroundColor: isDark ? '#ffffff1f' : '#0000000f',
+                },
+                indicatorStyle,
+              ]}
+            />
+            {state.routes.map((route, index) => {
+              const { options } = descriptors[route.key];
+              const focused = state.index === index;
+              const color = focused ? (isDark ? '#f1f1f1' : '#1b1b1b') : isDark ? '#a6a6a6' : '#656565';
 
-            return (
-              <TouchableOpacity
-                key={route.key}
-                className="items-center justify-center gap-0.5 rounded-full"
-                style={{ width: itemWidth, minHeight: ITEM_HEIGHT }}
-                accessibilityRole="tab"
-                accessibilityState={{ selected: focused }}
-                accessibilityLabel={options.title}
-                onPress={() => handleSelect(index)}
-              >
-                {options.tabBarIcon?.({ focused, color, size: 24 })}
-                <Text
-                  className={cx('text-xs', focused ? 'font-semibold' : 'font-medium')}
-                  style={{ color }}
-                  numberOfLines={1}
+              return (
+                <TouchableOpacity
+                  key={route.key}
+                  className="items-center justify-center gap-0.5 rounded-full"
+                  style={{ width: itemWidth, minHeight: ITEM_HEIGHT }}
+                  accessibilityRole="tab"
+                  accessibilityState={{ selected: focused }}
+                  accessibilityLabel={options.title}
+                  onPress={() => handleSelect(index)}
                 >
-                  {options.title}
-                </Text>
-              </TouchableOpacity>
-            );
-          })}
-        </GlassView>
+                  {options.tabBarIcon?.({ focused, color, size: 24 })}
+                  <Text
+                    className={cx('text-xs', focused ? 'font-semibold' : 'font-medium')}
+                    style={{ color }}
+                    numberOfLines={1}
+                    allowFontScaling={false}
+                  >
+                    {options.title}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </GlassView>
+        </View>
       </View>
-    </View>
+    </VariableContextProvider>
   );
 }

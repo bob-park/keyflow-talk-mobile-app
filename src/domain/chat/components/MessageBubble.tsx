@@ -121,7 +121,7 @@ export default function MessageBubble({
           />
         ) : (
           // 수정되면 새로 그린다: 안쪽 Text(수정됨)가 붙어도 폭을 다시 재지 않아 글이 잘렸다
-          <Text key={message.lastModifiedDate} className={cx('text-sm leading-5', textClass)} selectable={false}>
+          <Text key={message.lastModifiedDate} className={cx('text-sm', textClass)} selectable={false}>
             {message.deleted
               ? text
               : parts.map((part, i) =>
@@ -145,14 +145,14 @@ export default function MessageBubble({
       </Pressable>
       {message.failed ? (
         <View className={cx('flex-none', mine ? 'items-end' : 'items-start')}>
-          <Text className="text-error dark:text-error-dark text-xs leading-4">{t('chat.sendFailed')}</Text>
+          <Text className="text-error dark:text-error-dark text-xs">{t('chat.sendFailed')}</Text>
           <Pressable
             className="active:opacity-60"
             hitSlop={14}
             accessibilityRole="button"
             onPress={() => onRetry(message)}
           >
-            <Text className="text-content dark:text-content-dark text-xs leading-4 font-semibold underline">
+            <Text className="text-content dark:text-content-dark text-xs font-semibold underline">
               {t('chat.retry')}
             </Text>
           </Pressable>
@@ -163,7 +163,7 @@ export default function MessageBubble({
           <View className={cx('min-w-3.5 flex-none', mine ? 'items-end' : 'items-start')}>
             {unread > 0 && (
               <Text
-                className="text-content dark:text-content-dark text-xs leading-4 font-semibold tabular-nums"
+                className="text-content dark:text-content-dark text-xs font-semibold tabular-nums"
                 accessibilityLabel={t('chat.unreadBy', { count: unread })}
               >
                 {unread}
@@ -172,7 +172,7 @@ export default function MessageBubble({
             {showTime && (
               <Text
                 className={cx(
-                  'text-xs leading-4 tabular-nums',
+                  'text-xs tabular-nums',
                   message.pending ? 'text-content dark:text-content-dark' : 'text-muted dark:text-muted-dark',
                 )}
               >

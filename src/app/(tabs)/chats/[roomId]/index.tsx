@@ -80,8 +80,10 @@ export default function ChatRoom() {
 
   useEffect(() => {
     // 키보드가 올라오면 홈 표시줄 여백은 필요 없다
-    const shown = Keyboard.addListener('keyboardWillShow', () => setKeyboardShown(true));
-    const hidden = Keyboard.addListener('keyboardWillHide', () => setKeyboardShown(false));
+    // Android 에는 keyboardWill* 이벤트가 없다
+    const ios = Platform.OS === 'ios';
+    const shown = Keyboard.addListener(ios ? 'keyboardWillShow' : 'keyboardDidShow', () => setKeyboardShown(true));
+    const hidden = Keyboard.addListener(ios ? 'keyboardWillHide' : 'keyboardDidHide', () => setKeyboardShown(false));
 
     return () => {
       shown.remove();
@@ -99,10 +101,7 @@ export default function ChatRoom() {
   };
 
   return (
-    <KeyboardAvoidingView
-      className="bg-surface dark:bg-surface-dark flex-1"
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-    >
+    <View className="bg-surface dark:bg-surface-dark flex-1">
       <RoomHeader
         title={view?.title ?? ''}
         memberCount={members ? activeMembers(members).length : undefined}
@@ -110,10 +109,21 @@ export default function ChatRoom() {
         onMembers={() => router.push({ pathname: '/chats/[roomId]/members', params: { roomId } })}
         onMore={view?.me ? () => setMenuOpen(true) : undefined}
       />
-      <MessageList roomId={roomId} onActions={setActionsFor} />
-      <View style={{ paddingBottom: keyboardShown ? 8 : Math.max(insets.bottom, 12) }}>
-        <Composer roomId={roomId} editing={editing} />
-      </View>
+      {/*
+        목록 높이는 두고 목록·입력창을 키보드만큼 함께 올린다: 줄이면 스크롤 위치가 남아 최신 메시지가 가려진다.
+        올라간 목록 윗부분은 머리줄 아래에서 잘린다.
+      */}
+      <KeyboardAvoidingView
+        style={{ flex: 1, overflow: 'hidden' }}
+        contentContainerStyle={{ flex: 1 }}
+        // Android 도 edge-to-edge 라 adjustResize 로 창이 줄지 않는다: 같은 방식으로 올린다
+        behavior="position"
+      >
+        <MessageList roomId={roomId} onActions={setActionsFor} />
+        <View style={{ paddingBottom: keyboardShown ? 8 : Math.max(insets.bottom, 12) }}>
+          <Composer roomId={roomId} editing={editing} />
+        </View>
+      </KeyboardAvoidingView>
       {actionsFor && (
         <MessageActionsSheet
           message={actionsFor}
@@ -122,6 +132,6 @@ export default function ChatRoom() {
         />
       )}
       {menuOpen && view && <RoomActionsSheet view={view} onClose={() => setMenuOpen(false)} onGone={handleGone} />}
-    </KeyboardAvoidingView>
+    </View>
   );
 }

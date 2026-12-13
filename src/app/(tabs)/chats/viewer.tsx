@@ -16,11 +16,12 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 
 import ViewerOverlay from '@/domain/chat/components/ViewerOverlay';
+import ViewerVideo from '@/domain/chat/components/ViewerVideo';
 import { useMessageDetail } from '@/domain/chat/queries/attachments';
 import { parseServerDate } from '@/utils/relativeTime';
 import { shouldDismiss, viewerMedia } from '@/utils/viewer';
 
-/** A FILE message's photos and videos full screen, swiped sideways; pinch to zoom (iOS ScrollView zoom), tap to hide the overlay, drag down to close. */
+/** A FILE message's photos and videos full screen, swiped sideways; pinch to zoom photos (iOS ScrollView zoom), tap to hide the overlay, drag down to close. */
 export default function AttachmentViewer() {
   // hooks
   const { roomId, messageId, index } = useLocalSearchParams<{ roomId: string; messageId: string; index: string }>();
@@ -35,8 +36,8 @@ export default function AttachmentViewer() {
   const [dragging, setDragging] = useState<boolean>(false);
   // Pages zoomed past 1, by attachment id; a zoomed page pans instead of closing.
   const [zoomed, setZoomed] = useState<Record<string, boolean>>({});
-  // Task 10 sets this while the video progress bar is dragged.
-  const [scrubbing] = useState<boolean>(false);
+  // While a video's progress bar is dragged: no closing, no paging.
+  const [scrubbing, setScrubbing] = useState<boolean>(false);
 
   // animation
   const translateY = useSharedValue(0);
@@ -47,8 +48,9 @@ export default function AttachmentViewer() {
   // queries
   const { message } = useMessageDetail(roomId, messageId, true);
 
-  // The same list the grid's index counts in. Videos get a blank page until the viewer plays them.
+  // The same list the grid's index counts in.
   const media = viewerMedia(message?.attachments ?? []);
+  const controlsVisible = visible && !dragging;
 
   // handle
   const handleClose = () => (router.canGoBack() ? router.back() : router.replace('/chats'));
@@ -66,6 +68,7 @@ export default function AttachmentViewer() {
     enabled: !zoomed[media[current]?.id ?? ''] && !scrubbing,
     activeOffsetY: [-10, 10],
     failOffsetX: [-10, 10],
+    maxPointers: 1,
     onActivate: () => scheduleOnRN(setDragging, true),
     onUpdate: (e) => {
       translateY.value = e.translationY;
@@ -102,38 +105,47 @@ export default function AttachmentViewer() {
           <FlatList
             data={media}
             keyExtractor={(a) => a.id}
+            extraData={{ current, controlsVisible }}
             horizontal
             pagingEnabled
+            scrollEnabled={!scrubbing}
             showsHorizontalScrollIndicator={false}
             initialScrollIndex={Math.min(start, Math.max(media.length - 1, 0))}
             getItemLayout={(_, i) => ({ length: width, offset: width * i, index: i })}
             onMomentumScrollEnd={(e) => setCurrent(Math.round(e.nativeEvent.contentOffset.x / width))}
-            renderItem={({ item }) => (
-              <ScrollView
-                onScroll={(e) => {
-                  const z = (e.nativeEvent.zoomScale ?? 1) > 1;
-                  setZoomed((prev) => (!!prev[item.id] === z ? prev : { ...prev, [item.id]: z }));
-                }}
-                scrollEventThrottle={16}
-                alwaysBounceVertical={false}
-                style={{ width, height }}
-                contentContainerStyle={{ width, height }}
-                maximumZoomScale={4}
-                minimumZoomScale={1}
-                centerContent
-                showsHorizontalScrollIndicator={false}
-                showsVerticalScrollIndicator={false}
-              >
-                {item.type === 'IMAGE' && (
+            renderItem={({ item, index: i }) =>
+              item.type === 'VIDEO' ? (
+                <ViewerVideo
+                  attachment={item}
+                  active={i === current}
+                  controlsVisible={controlsVisible}
+                  onScrubbingChange={setScrubbing}
+                />
+              ) : (
+                <ScrollView
+                  onScroll={(e) => {
+                    const z = (e.nativeEvent.zoomScale ?? 1) > 1;
+                    setZoomed((prev) => (!!prev[item.id] === z ? prev : { ...prev, [item.id]: z }));
+                  }}
+                  scrollEventThrottle={16}
+                  alwaysBounceVertical={false}
+                  style={{ width, height }}
+                  contentContainerStyle={{ width, height }}
+                  maximumZoomScale={4}
+                  minimumZoomScale={1}
+                  centerContent
+                  showsHorizontalScrollIndicator={false}
+                  showsVerticalScrollIndicator={false}
+                >
                   <Image
                     source={{ uri: item.downloadUrl ?? undefined, cacheKey: item.id }}
                     contentFit="contain"
                     style={{ width, height }}
                     accessibilityLabel={item.originalFilename}
                   />
-                )}
-              </ScrollView>
-            )}
+                </ScrollView>
+              )
+            }
           />
         </Animated.View>
       </GestureDetector>
@@ -143,7 +155,7 @@ export default function AttachmentViewer() {
         filename={media[current]?.originalFilename ?? ''}
         index={current}
         total={media.length}
-        visible={visible && !dragging}
+        visible={controlsVisible}
         onClose={handleClose}
       />
     </View>

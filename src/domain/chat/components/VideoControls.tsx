@@ -1,0 +1,145 @@
+import { useState } from 'react';
+
+import { Text, View } from 'react-native';
+import { GestureDetector, useLongPressGesture, usePanGesture } from 'react-native-gesture-handler';
+import Animated, { FadeIn, FadeOut, useReducedMotion } from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import Icon from '@/shared/components/icons/Icon';
+import { formatDuration } from '@/utils/viewer';
+
+import { useTranslation } from 'react-i18next';
+
+const SEEK_STEP = 5;
+
+interface VideoControlsProps {
+  playing: boolean;
+  currentTime: number;
+  duration: number;
+  onToggle: () => void;
+  onSeek: (seconds: number) => void;
+  onScrubbingChange: (scrubbing: boolean) => void;
+}
+
+/** Play/pause that wins the touch on finger down, so the viewer's tap (hide controls) never fires with it. */
+function PlayButton({
+  playing,
+  size,
+  className,
+  onToggle,
+}: Readonly<{ playing: boolean; size: number; className: string; onToggle: () => void }>) {
+  // hooks
+  const { t } = useTranslation();
+  const press = useLongPressGesture({
+    minDuration: 0,
+    runOnJS: true,
+    onDeactivate: (e) => !e.canceled && onToggle(),
+  });
+
+  return (
+    <GestureDetector gesture={press}>
+      <View
+        className={`items-center justify-center rounded-full ${className}`}
+        accessible
+        accessibilityRole="button"
+        accessibilityLabel={t(playing ? 'chat.pause' : 'chat.play')}
+        accessibilityActions={[{ name: 'activate' }]}
+        onAccessibilityAction={onToggle}
+      >
+        <Icon name={playing ? 'pause' : 'play'} size={size} color="#ffffff" />
+      </View>
+    </GestureDetector>
+  );
+}
+
+/** The viewer's video controls: a big center play/pause and a bottom row with play/pause, a draggable progress bar and the time. */
+export default function VideoControls({
+  playing,
+  currentTime,
+  duration,
+  onToggle,
+  onSeek,
+  onScrubbingChange,
+}: Readonly<VideoControlsProps>) {
+  // state
+  const [barWidth, setBarWidth] = useState<number>(0);
+  const [scrubTime, setScrubTime] = useState<number | null>(null);
+
+  // hooks
+  const { t } = useTranslation();
+  const insets = useSafeAreaInsets();
+  const reduceMotion = useReducedMotion();
+
+  const shown = scrubTime ?? currentTime;
+  const progress = duration > 0 ? Math.min(Math.max(shown / duration, 0), 1) : 0;
+
+  // handle
+  const scrubTo = (x: number) => {
+    const time = barWidth > 0 ? (Math.min(Math.max(x, 0), barWidth) / barWidth) * duration : 0;
+    setScrubTime(time);
+    onSeek(time);
+  };
+
+  // 손을 대자마자(1ms) 활성화해서 뷰어의 탭 · 쓸어 닫기보다 먼저 이긴다; 가로 넘기기는 scrubbing 으로 뷰어가 막는다.
+  const scrub = usePanGesture({
+    activateAfterLongPress: 1,
+    maxPointers: 1,
+    runOnJS: true,
+    onActivate: (e) => {
+      onScrubbingChange(true);
+      scrubTo(e.x);
+    },
+    onUpdate: (e) => scrubTo(e.x),
+    onFinalize: () => {
+      setScrubTime(null);
+      onScrubbingChange(false);
+    },
+  });
+
+  return (
+    <Animated.View
+      className="absolute inset-0"
+      pointerEvents="box-none"
+      entering={reduceMotion ? undefined : FadeIn}
+      exiting={reduceMotion ? undefined : FadeOut}
+    >
+      <View className="flex-1 items-center justify-center" pointerEvents="box-none">
+        <PlayButton playing={playing} size={28} className="size-16 bg-black/40" onToggle={onToggle} />
+      </View>
+      {/* 뷰어 아래쪽 막(파일 이름 줄) 위에 놓는다 */}
+      <View
+        className="flex-row items-center gap-2 px-3"
+        style={{ marginBottom: insets.bottom + 48 }}
+        pointerEvents="box-none"
+      >
+        <PlayButton playing={playing} size={20} className="size-11" onToggle={onToggle} />
+        <GestureDetector gesture={scrub}>
+          <View
+            className="h-11 min-w-0 flex-1 justify-center"
+            onLayout={(e) => setBarWidth(e.nativeEvent.layout.width)}
+            accessible
+            accessibilityRole="adjustable"
+            accessibilityLabel={t('chat.seek')}
+            accessibilityValue={{ text: `${formatDuration(shown)} / ${formatDuration(duration)}` }}
+            accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
+            onAccessibilityAction={(e) =>
+              onSeek(currentTime + (e.nativeEvent.actionName === 'increment' ? SEEK_STEP : -SEEK_STEP))
+            }
+          >
+            <View className="h-1 overflow-hidden rounded-full bg-white/30">
+              <View className="h-full bg-white" style={{ width: `${progress * 100}%` }} />
+            </View>
+            <View
+              className="absolute size-3 rounded-full bg-white"
+              style={{ left: progress * barWidth - 6 }}
+              pointerEvents="none"
+            />
+          </View>
+        </GestureDetector>
+        <Text className="text-xs text-white tabular-nums">
+          {formatDuration(shown)} / {formatDuration(duration)}
+        </Text>
+      </View>
+    </Animated.View>
+  );
+}

@@ -9,7 +9,7 @@ import type { BadgeKind } from '@/utils/attachments';
 import cx from 'classnames';
 import { useTranslation } from 'react-i18next';
 
-const BADGE_BG: Record<BadgeKind, string> = {
+export const BADGE_BG: Record<BadgeKind, string> = {
   pdf: 'bg-error-muted dark:bg-error-muted-dark',
   sheet: 'bg-success-muted dark:bg-success-muted-dark',
   archive: 'bg-warning-muted dark:bg-warning-muted-dark',
@@ -17,7 +17,7 @@ const BADGE_BG: Record<BadgeKind, string> = {
   other: 'bg-accent-muted dark:bg-accent-muted-dark',
 };
 
-const BADGE_TEXT: Record<BadgeKind, string> = {
+export const BADGE_TEXT: Record<BadgeKind, string> = {
   pdf: 'text-error-text dark:text-error-text-dark',
   sheet: 'text-success-text dark:text-success-text-dark',
   archive: 'text-warning-text dark:text-warning-text-dark',
@@ -37,7 +37,7 @@ interface FileRowProps {
   onLongPress?: () => void;
 }
 
-/** A file or video: badge, name, size (or upload progress), and a share button once it is uploaded. */
+/** A file: badge, name, size (or upload progress), and a share button once it is uploaded. */
 export default function FileRow({ attachment: a, progress, busy, onShare, onLongPress }: Readonly<FileRowProps>) {
   // hooks
   const { t } = useTranslation();

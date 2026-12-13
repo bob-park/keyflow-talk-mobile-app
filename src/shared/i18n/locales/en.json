@@ -90,6 +90,8 @@
     "shareFile": "Share file: {{name}}, {{size}}",
     "openPhoto": "View photo: {{name}}",
     "openPhotoMore": "View photo: {{name}}, and {{n}} more",
+    "openVideo": "View video: {{name}}",
+    "openVideoMore": "View video: {{name}}, and {{n}} more",
     "loadingAttachments": "Loading attachments",
     "downloadFailed": "Couldn't download the file. Try again.",
     "uploadFailed": "Some files didn't upload: {{names}}. Tap Retry to send them.",

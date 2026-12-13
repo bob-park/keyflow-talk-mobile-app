@@ -3,30 +3,73 @@ import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 import { Image } from 'expo-image';
 
 import type { Attachment } from '@/domain/chat/apis/chat.dto';
-import { gridLayout, uploadPercent } from '@/utils/attachments';
+import { BADGE_BG, BADGE_TEXT } from '@/domain/chat/components/FileRow';
+import useVideoPreview from '@/domain/chat/hooks/useVideoPreview';
+import Icon from '@/shared/components/icons/Icon';
+import { fileBadge, gridLayout, uploadPercent } from '@/utils/attachments';
+import { formatDuration, viewerMedia } from '@/utils/viewer';
 
 import cx from 'classnames';
 import { useTranslation } from 'react-i18next';
 
 interface AttachmentGridProps {
-  /** Photos in registration order, uploading ones too. */
-  images: Attachment[];
-  /** Tiles held for photos the message promises but hasn't registered yet. */
+  /** Photos and videos in registration order, uploading ones too. */
+  media: Attachment[];
+  /** Tiles held for media the message promises but hasn't registered yet. */
   placeholders: number;
   /** The picked file's own uri, shown under a draft's uploading tile. */
   localUriOf: (a: Attachment) => string | undefined;
   progressOf: (a: Attachment) => { sent: number; total: number } | undefined;
-  /** `index` counts completed photos only. */
+  /** `index` is the place in `viewerMedia`. */
   onOpen: (index: number) => void;
   onLongPress?: () => void;
 }
 
+/** A video tile's first frame under a play button, its length in the corner; the file badge when no frame comes. */
+function VideoPreview({ a, play }: Readonly<{ a: Attachment; play: boolean }>) {
+  // hooks
+  const { thumbnail, duration, failed } = useVideoPreview(a);
+
+  if (failed) {
+    const badge = fileBadge(a.originalFilename);
+    return (
+      <View className={cx('rounded-inner min-h-10 min-w-10 items-center justify-center', BADGE_BG[badge.kind])}>
+        <Text className={cx('text-xs font-bold', BADGE_TEXT[badge.kind])}>{badge.label}</Text>
+      </View>
+    );
+  }
+
+  return (
+    <>
+      {thumbnail && (
+        <Image
+          source={thumbnail}
+          contentFit="cover"
+          transition={150}
+          recyclingKey={a.id}
+          style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 }}
+        />
+      )}
+      {play && (
+        <View className="size-11 items-center justify-center rounded-full bg-black/40">
+          <Icon name="play" size={20} color="#ffffff" />
+        </View>
+      )}
+      {duration !== null && (
+        <View className="absolute right-1.5 bottom-1.5 rounded-full bg-black/50 px-1.5">
+          <Text className="text-xs font-semibold text-white tabular-nums">{formatDuration(duration)}</Text>
+        </View>
+      )}
+    </>
+  );
+}
+
 /**
- * One photo in a 240×180 frame; more in a 2-column grid of 120pt tiles (a third spans both columns), `+N` on the 4th.
- * Uploading and promised photos take their tile from the start, so the grid has its final size at once.
+ * One photo or video in a 240×180 frame; more in a 2-column grid of 120pt tiles (a third spans both columns), `+N` on the 4th.
+ * Uploading and promised items take their tile from the start, so the grid has its final size at once.
  */
 export default function AttachmentGrid({
-  images,
+  media,
   placeholders,
   localUriOf,
   progressOf,
@@ -36,17 +79,19 @@ export default function AttachmentGrid({
   // hooks
   const { t } = useTranslation();
 
-  const tiles: (Attachment | null)[] = [...images, ...Array.from({ length: placeholders }, () => null)];
+  const tiles: (Attachment | null)[] = [...media, ...Array.from({ length: placeholders }, () => null)];
   const { shown, extra } = gridLayout(tiles.length);
   const single = tiles.length === 1;
-  const completed = images.filter((a) => a.status === 'COMPLETED');
+  const completed = viewerMedia(media);
 
   return (
     <View className={cx('rounded-element overflow-hidden', !single && 'w-[243px] flex-row flex-wrap gap-[3px]')}>
       {tiles.slice(0, shown).map((a, i) => {
         const more = i === shown - 1 && extra > 0;
         const done = a?.status === 'COMPLETED';
-        const uri = a ? (a.downloadUrl ?? localUriOf(a)) : undefined;
+        const video = a?.type === 'VIDEO';
+        // A video file is no image: an uploading one shows the spinner alone.
+        const uri = a && !video ? (a.downloadUrl ?? localUriOf(a)) : undefined;
         const percent = a && !done ? uploadPercent(progressOf(a)) : null;
         return (
           <Pressable
@@ -64,8 +109,8 @@ export default function AttachmentGrid({
                 : !done
                   ? t('chat.uploadingFile', { name: a.originalFilename })
                   : more
-                    ? t('chat.openPhotoMore', { name: a.originalFilename, n: extra })
-                    : t('chat.openPhoto', { name: a.originalFilename })
+                    ? t(video ? 'chat.openVideoMore' : 'chat.openPhotoMore', { name: a.originalFilename, n: extra })
+                    : t(video ? 'chat.openVideo' : 'chat.openPhoto', { name: a.originalFilename })
             }
             onPress={() => a && done && onOpen(completed.indexOf(a))}
             onLongPress={onLongPress}
@@ -83,6 +128,7 @@ export default function AttachmentGrid({
                 style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, opacity: done ? 1 : 0.5 }}
               />
             )}
+            {a && done && video && <VideoPreview a={a} play={!more} />}
             {a && !done && (
               <View className="items-center gap-1">
                 <ActivityIndicator />

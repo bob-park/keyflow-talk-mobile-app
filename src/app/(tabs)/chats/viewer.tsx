@@ -9,7 +9,7 @@ import { StatusBar } from 'expo-status-bar';
 
 import { useMessageDetail } from '@/domain/chat/queries/attachments';
 import Icon from '@/shared/components/icons/Icon';
-import { compareMessageId } from '@/utils/messages';
+import { viewerMedia } from '@/utils/viewer';
 
 import { useTranslation } from 'react-i18next';
 
@@ -29,10 +29,8 @@ export default function AttachmentViewer() {
   // queries
   const { message } = useMessageDetail(roomId, messageId, true);
 
-  // Registration order, as in the grid the index came from.
-  const photos = (message?.attachments ?? [])
-    .filter((a) => a.type === 'IMAGE' && a.status === 'COMPLETED')
-    .sort((a, b) => compareMessageId(a.id, b.id));
+  // The same list the grid's index counts in. Videos get a blank page until the viewer plays them.
+  const photos = viewerMedia(message?.attachments ?? []);
 
   // handle
   const handleClose = () => (router.canGoBack() ? router.back() : router.replace('/chats'));
@@ -59,12 +57,14 @@ export default function AttachmentViewer() {
             showsHorizontalScrollIndicator={false}
             showsVerticalScrollIndicator={false}
           >
-            <Image
-              source={{ uri: item.downloadUrl ?? undefined, cacheKey: item.id }}
-              contentFit="contain"
-              style={{ width, height }}
-              accessibilityLabel={item.originalFilename}
-            />
+            {item.type === 'IMAGE' && (
+              <Image
+                source={{ uri: item.downloadUrl ?? undefined, cacheKey: item.id }}
+                contentFit="contain"
+                style={{ width, height }}
+                accessibilityLabel={item.originalFilename}
+              />
+            )}
           </ScrollView>
         )}
       />

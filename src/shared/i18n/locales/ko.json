@@ -86,6 +86,8 @@
     "shareFile": "파일 공유: {{name}}, {{size}}",
     "openPhoto": "사진 보기: {{name}}",
     "openPhotoMore": "사진 보기: {{name}}, 외 {{n}}장",
+    "openVideo": "동영상 보기: {{name}}",
+    "openVideoMore": "동영상 보기: {{name}}, 외 {{n}}개",
     "loadingAttachments": "첨부 불러오는 중",
     "downloadFailed": "파일을 받지 못했어요. 다시 시도해 주세요.",
     "uploadFailed": "올리지 못한 파일이 있어요: {{names}}. '다시 시도'를 눌러 주세요.",

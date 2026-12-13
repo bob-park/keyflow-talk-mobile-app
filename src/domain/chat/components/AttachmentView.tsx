@@ -19,7 +19,7 @@ import { useTranslation } from 'react-i18next';
 const NO_PROGRESS: UploadProgressMap = {};
 
 /**
- * A FILE message's body: photo grid, then file rows (videos too). Server messages load their attachments with
+ * A FILE message's body: photo and video grid, then file rows. Server messages load their attachments with
  * `useMessageDetail`; an optimistic draft shows its own, over the picked files.
  */
 interface AttachmentViewProps {
@@ -51,13 +51,7 @@ export default function AttachmentView({ message, mine, onLongPress }: Readonly<
     () => [...(source?.attachments ?? [])].sort((a, b) => compareMessageId(a.id, b.id)),
     [source],
   );
-  const { images, files } = useMemo(() => {
-    const split = splitAttachments(ordered);
-    return {
-      images: split.media.filter((a) => a.type === 'IMAGE'),
-      files: [...split.media.filter((a) => a.type === 'VIDEO'), ...split.files],
-    };
-  }, [ordered]);
+  const { media, files } = useMemo(() => splitAttachments(ordered), [ordered]);
 
   // shortcut: places are checked against the render time; an idle room keeps a cut-off upload's places until it re-renders.
   const slots = missingSlots(source ?? message, ordered, source ? Date.now() : null);
@@ -85,9 +79,9 @@ export default function AttachmentView({ message, mine, onLongPress }: Readonly<
 
   return (
     <View className={cx('max-w-full gap-1', mine ? 'items-end' : 'items-start')}>
-      {images.length + slots.media > 0 && (
+      {media.length + slots.media > 0 && (
         <AttachmentGrid
-          images={images}
+          media={media}
           placeholders={slots.media}
           localUriOf={localUriOf}
           progressOf={progressOf}

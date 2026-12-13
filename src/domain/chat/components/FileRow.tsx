@@ -121,8 +121,15 @@ function AmountsLine({ verb, amounts }: Readonly<{ verb: string; amounts: string
       >
         {amounts}
       </Text>
-      {widths.verb + widths.amounts <= widths.line && <Text className={STATUS}>{word}</Text>}
-      <Text className={cx(STATUS, 'shrink tabular-nums')}>{amounts}</Text>
+      {widths.verb + widths.amounts <= widths.line && (
+        <Text className={STATUS} numberOfLines={1}>
+          {word}
+        </Text>
+      )}
+      {/* 한 줄: 좁으면 "·" · "/" 앞뒤에서 줄이 꺾여 카드가 커졌다. 넘치면 데스크톱처럼 말줄임 */}
+      <Text className={cx(STATUS, 'shrink tabular-nums')} numberOfLines={1}>
+        {amounts}
+      </Text>
     </View>
   );
 }

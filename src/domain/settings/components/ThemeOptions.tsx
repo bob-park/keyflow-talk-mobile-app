@@ -49,13 +49,17 @@ interface OptionCardProps {
   selected: boolean;
   onPress: () => void;
   children: React.ReactNode;
+  /** 큰 글자에서 라벨이 좁은 칸을 넘칠 때 늘린다 */
+  labelLines?: number;
 }
 
 /** 미리보기 + 라벨 선택 카드 한 칸. radiogroup 안에 둔다. */
-export function OptionCard({ label, selected, onPress, children }: Readonly<OptionCardProps>) {
+export function OptionCard({ label, selected, onPress, children, labelLines = 1 }: Readonly<OptionCardProps>) {
   return (
     <TouchableOpacity
-      className={cx('will-change-variable max-w-32 flex-1 items-center gap-2', { '-translate-y-0.5': selected })}
+      className="max-w-32 flex-1 items-center gap-2"
+      // -translate-y-0.5(=1.75px) 를 클래스로 두면 CSS 변수 범위가 생겨 글자 크기 변경이 다시 그려질 때까지 안 닿는다
+      style={{ transform: [{ translateY: selected ? -1.75 : 0 }] }}
       accessibilityRole="radio"
       accessibilityState={{ selected }}
       accessibilityLabel={label}
@@ -74,11 +78,11 @@ export function OptionCard({ label, selected, onPress, children }: Readonly<Opti
         {children}
       </View>
       <Text
-        className={cx('text-sm', {
+        className={cx('text-center text-sm', {
           'text-content dark:text-content-dark font-semibold': selected,
           'text-content-secondary dark:text-content-secondary-dark font-medium': !selected,
         })}
-        numberOfLines={1}
+        numberOfLines={labelLines}
       >
         {label}
       </Text>

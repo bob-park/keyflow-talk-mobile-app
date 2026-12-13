@@ -41,7 +41,8 @@ export default function AttachmentView({ message, mine, onLongPress }: Readonly<
   // queries
   const draft = message.id.startsWith('tmp-');
   const { message: detail, fetchedAt, refetch } = useMessageDetail(message.roomId, message.id, !draft);
-  const { share, sharingId } = useShareAttachment(message.roomId);
+  // Scoped to the room: leaving it stops its downloads (the room screen calls `abortDownloads`).
+  const { share, cancel } = useShareAttachment(message.roomId, message.roomId);
 
   const source = draft ? message : detail;
 
@@ -94,15 +95,15 @@ export default function AttachmentView({ message, mine, onLongPress }: Readonly<
           key={a.id}
           attachment={a}
           progress={progressOf(a)}
-          busy={sharingId === a.id}
-          onShare={share}
+          onDownload={share}
+          onCancelDownload={(f) => cancel(f.id)}
           onLongPress={onLongPress}
         />
       ))}
       {Array.from({ length: slots.files }, (_, i) => (
         <View
           key={`slot-${i}`}
-          className="rounded-element bg-bubble-in dark:bg-bubble-in-dark h-[62px] w-[240px]"
+          className="rounded-element bg-bubble-in dark:bg-bubble-in-dark h-[52px] w-[260px] max-w-full"
           accessibilityLabel={t('chat.loadingAttachments')}
         />
       ))}

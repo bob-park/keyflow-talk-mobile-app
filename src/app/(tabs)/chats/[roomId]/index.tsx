@@ -13,6 +13,7 @@ import MessageActionsSheet from '@/domain/chat/components/MessageActionsSheet';
 import MessageList from '@/domain/chat/components/MessageList';
 import RoomActionsSheet from '@/domain/chat/components/RoomActionsSheet';
 import RoomHeader from '@/domain/chat/components/RoomHeader';
+import { abortDownloads } from '@/domain/chat/queries/attachments';
 import { membersQuery, membersQueryKey } from '@/domain/chat/queries/members';
 import { messagesQueryKey, useMessages } from '@/domain/chat/queries/messages';
 import { useRooms } from '@/domain/chat/queries/rooms';
@@ -62,6 +63,8 @@ export default function ChatRoom() {
     return () => {
       selectRoom(null);
       setEditing(null);
+      // 방을 떠나면 받던 첨부를 멈춘다: 공유 시트가 다른 화면 위에 뜨지 않게
+      abortDownloads(roomId);
       // 강퇴로 남은 403/404 캐시가 다시 초대된 뒤에도 방을 바로 닫게 하지 않도록 비운다
       if (goneRef.current) {
         queryClient.removeQueries({ queryKey: membersQueryKey(roomId) });

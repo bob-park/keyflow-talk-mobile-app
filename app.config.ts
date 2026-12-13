@@ -38,7 +38,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   },
   plugins: [
     'expo-router',
-    'expo-localization',
+    // 지원 언어를 알려야 iOS 가 붙여넣기 메뉴 같은 시스템 UI 를 기기 언어(한국어)로 띄운다
+    ['expo-localization', { supportedLocales: ['ko', 'en'] }],
     [
       'expo-splash-screen',
       {

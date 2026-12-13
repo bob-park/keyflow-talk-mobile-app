@@ -31,11 +31,12 @@ import {
 } from '@/domain/chat/queries/messages';
 import { useStore } from '@/shared/store/rootStore';
 import { URL_TTL_MS, attachmentPollInterval, optimisticFileMessage, uploadOutcome } from '@/utils/attachments';
-import type { UploadStates } from '@/utils/attachments';
+import type { DownloadState, UploadStates } from '@/utils/attachments';
 import { isSending, mergeMessage, retryMessage } from '@/utils/messages';
 import type { SendAttempt } from '@/utils/messages';
 import { parseReplyTo } from '@/utils/reply';
 import type { ReplyTo } from '@/utils/reply';
+import { createThrottle } from '@/utils/throttle';
 
 import { useTranslation } from 'react-i18next';
 
@@ -249,29 +250,69 @@ export function useUploadStates(roomId: string): UploadStates {
   }, [attempts]);
 }
 
+/** Downloads in flight (until their share sheet closed), by attachment id, with the screen scope that started each. */
+const inFlight = new Map<string, { controller: AbortController; scope: string }>();
+
+/** Stops the downloads a screen started; it calls this as it goes away, so no share sheet opens over another screen. */
+export function abortDownloads(scope: string) {
+  for (const entry of inFlight.values()) if (entry.scope === scope) entry.controller.abort();
+}
+
 /**
  * Downloads an attachment into the cache with a fresh URL (they last 10 minutes) and opens the share sheet, where it
- * can be saved or opened in another app.
+ * can be saved or opened in another app. Progress goes to the store's `downloads` (one per attachment, whichever row or
+ * screen shows it); `cancel` stops one quietly. `scope` names the screen that starts it, for `abortDownloads`.
  */
-export function useShareAttachment(roomId: string) {
+export function useShareAttachment(roomId: string, scope: string) {
+  // store
+  const setDownload = useStore((s) => s.setDownload);
+
   // hooks
   const { t } = useTranslation();
 
-  // queries
-  const { mutate, isPending, variables } = useMutation<void, DefaultError, Attachment>({
-    mutationFn: async (a) => {
+  // handle
+  const download = async (a: Attachment, signal: AbortSignal) => {
+    // A fast download reports many times a second: a render at most every 100 ms is enough for the bar.
+    const progress = createThrottle<DownloadState>(100, (state) => {
+      if (!signal.aborted) setDownload(a.id, state);
+    });
+    try {
       const fresh = await getAttachment(roomId, a.messageId, a.id);
       if (!fresh.downloadUrl) throw new Error('no download url');
       // A folder per attachment keeps the original name without clashing with another of the same name.
       const dir = new Directory(Paths.cache, 'attachments', a.id);
       dir.create({ idempotent: true, intermediates: true });
-      const file = await File.downloadFileAsync(fresh.downloadUrl, new File(dir, a.originalFilename), {
+      // An abort during `getAttachment` rejects here at once.
+      return await File.downloadFileAsync(fresh.downloadUrl, new File(dir, a.originalFilename), {
         idempotent: true,
+        signal,
+        onProgress: ({ bytesWritten, totalBytes }) =>
+          progress.push({ received: bytesWritten, total: totalBytes < 0 ? null : totalBytes }),
       });
-      await Sharing.shareAsync(file.uri, { mimeType: a.mimeType || undefined, dialogTitle: a.originalFilename });
-    },
-    onError: () => Alert.alert(t('chat.downloadFailed')),
-  });
+    } finally {
+      progress.cancel();
+      setDownload(a.id, null);
+    }
+  };
 
-  return { share: mutate, sharingId: isPending ? variables?.id : undefined };
+  const share = (a: Attachment) => {
+    // One at a time per attachment, until its share sheet closed: the same file is written to one path.
+    if (inFlight.has(a.id)) return;
+    const controller = new AbortController();
+    inFlight.set(a.id, { controller, scope });
+    setDownload(a.id, { received: 0, total: null });
+    download(a, controller.signal)
+      .then((file) => {
+        if (controller.signal.aborted) return undefined;
+        return Sharing.shareAsync(file.uri, { mimeType: a.mimeType || undefined, dialogTitle: a.originalFilename });
+      })
+      .catch((err: unknown) => {
+        if (!(err instanceof Error && err.name === 'AbortError')) Alert.alert(t('chat.downloadFailed'));
+      })
+      .finally(() => inFlight.delete(a.id));
+  };
+
+  const cancel = (id: string) => inFlight.get(id)?.controller.abort();
+
+  return { share, cancel };
 }

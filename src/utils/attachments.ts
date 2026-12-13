@@ -173,6 +173,9 @@ export function fileBadge(name: string): { label: string; kind: BadgeKind } {
 const UNITS = ['B', 'KB', 'MB', 'GB', 'TB'];
 
 /** `88 KB`, `2.4 MB`: one decimal under 10, none above. */
+// 줄바꿈 없는 공백: 좁은 줄에서 숫자와 단위("MB")가 갈라져 단위만 다음 줄로 내려가지 않게
+const NBSP = '\u00a0';
+
 export function formatBytes(n: number): string {
   let v = n;
   let u = 0;
@@ -181,7 +184,7 @@ export function formatBytes(n: number): string {
     u += 1;
   }
   const shown = u === 0 || v >= 10 ? Math.round(v) : Math.round(v * 10) / 10;
-  return `${shown} ${UNITS[u]}`;
+  return `${shown}${NBSP}${UNITS[u]}`;
 }
 
 /** A figure space: as wide as a digit under `tabular-nums`, so padding with it keeps a number's width. */
@@ -203,13 +206,22 @@ export function formatProgress(done: number, total: number): { done: string; tot
   const shown = (n: number) => (n / scale).toFixed(decimals);
   const whole = shown(total);
   return {
-    done: `${shown(Math.min(done, total)).padStart(whole.length, FIGURE_SPACE)} ${UNITS[u]}`,
-    total: `${whole} ${UNITS[u]}`,
+    done: `${shown(Math.min(done, total)).padStart(whole.length, FIGURE_SPACE)}${NBSP}${UNITS[u]}`,
+    total: `${whole}${NBSP}${UNITS[u]}`,
   };
 }
 
 /** A whole percent padded to three figures, for the same reason. */
 export const padPercent = (percent: number) => String(percent).padStart(3, FIGURE_SPACE);
+
+/** A moving row's numbers (`padPercent`, `formatProgress`), or `null` when the size is unknown. */
+export function transferAmounts(
+  done: number,
+  total: number | null,
+): { percent: string; done: string; total: string } | null {
+  const percent = downloadPercent({ received: done, total });
+  return total && percent !== null ? { percent: padPercent(percent), ...formatProgress(done, total) } : null;
+}
 
 export function baseName(path: string): string {
   return path.split(/[\\/]/).pop() ?? path;

@@ -149,7 +149,7 @@ export default function RoomItem({
       {/* 누를 때 흐려지는 건 안쪽만: 바깥 배경은 불투명하게 남아 뒤의 버튼 영역을 가린다 */}
       <View className="bg-body dark:bg-body-dark">
         <Pressable
-          className="flex-row items-center gap-2.5 px-4 py-2 active:opacity-60"
+          className="flex-row items-center gap-2.5 px-4 py-3 active:opacity-60"
           accessibilityRole="button"
           accessibilityLabel={label}
           accessibilityActions={actions}

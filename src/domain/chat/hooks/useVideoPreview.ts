@@ -21,13 +21,16 @@ const cache = new Map<string, VideoPreview>();
 /** A completed video's first frame and length, from a throwaway player on its `downloadUrl`. */
 export default function useVideoPreview(a: Attachment): VideoPreview {
   // state
-  const [result, setResult] = useState<{ id: string; preview: VideoPreview } | null>(null);
+  const [result, setResult] = useState<{ id: string; url: string; preview: VideoPreview } | null>(null);
 
   const url = a.status === 'COMPLETED' ? a.downloadUrl : null;
+  // After a failure the effect follows the URL itself, so a renewed one (the old may have expired) retries.
+  const failedUrl = result?.id === a.id && result.preview.failed ? result.url : null;
 
   // useEffect
   useEffect(() => {
-    if (!url || cache.has(a.id)) return;
+    if (!url || cache.has(a.id) || url === failedUrl) return;
+    const src = url;
 
     let alive = true;
     const player = createVideoPlayer(null);
@@ -47,19 +50,19 @@ export default function useVideoPreview(a: Attachment): VideoPreview {
       player.release();
     };
     function finish(preview: VideoPreview) {
+      // Kept even after unmount: a finished frame is worth having. A failure isn't kept, so a new URL retries.
+      if (!preview.failed) cache.set(a.id, preview);
       if (!alive) return;
       dispose();
-      // A failure isn't kept: the next mount retries, with a fresh URL if this one had expired.
-      if (!preview.failed) cache.set(a.id, preview);
-      setResult({ id: a.id, preview });
+      setResult({ id: a.id, url: src, preview });
     }
-    player.replaceAsync({ uri: url }).catch(() => finish(FAILED));
+    player.replaceAsync({ uri: src }).catch(() => finish(FAILED));
 
     return () => {
       if (alive) dispose();
     };
-    // The URL renews every fetch; only a new attachment, or its first URL, needs a new preview.
-  }, [a.id, !!url]);
+    // The URL renews every fetch; while things go well only a new attachment, or its first URL, needs a new preview.
+  }, [a.id, failedUrl ? url : !!url]);
 
   return cache.get(a.id) ?? (result?.id === a.id ? result.preview : EMPTY);
 }

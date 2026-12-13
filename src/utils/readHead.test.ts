@@ -34,3 +34,13 @@ void test('readHead counts UTF-8 bytes, not characters', async () => {
   assert.equal(await readHead(streamOf(['가나다']), 6), '가나');
   assert.equal(await readHead(streamOf(['가나다']), 7), '가나�');
 });
+
+void test('readHead stops once </head has come, even split across chunks and in any case', async () => {
+  let cancelled = false;
+  const head = await readHead(
+    streamOf(['<head><title>x</title></H', 'eAd><body>', 'never read'], () => (cancelled = true)),
+    1000,
+  );
+  assert.equal(head, '<head><title>x</title></HeAd><body>');
+  assert.equal(cancelled, true);
+});

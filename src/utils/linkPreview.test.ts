@@ -75,3 +75,30 @@ void test('a quoted > does not end the tag; the first value of a key wins', () =
     'first',
   );
 });
+
+void test('a title decoded from another charset (U+FFFD) gives no preview', () => {
+  assert.equal(parsePreview('<title>\uFFFD\uFFFD \uFFFD\uFFFD</title>', 'https://a.co.kr/'), null);
+  assert.equal(parsePreview('<meta property="og:title" content="\uFFFDx"><title>ok</title>', 'https://a.com/'), null);
+});
+
+void test('an image on a private host is dropped', () => {
+  const p = parsePreview(
+    '<meta property="og:title" content="T"><meta property="og:image" content="http://192.168.0.1/a.png">',
+    'https://a.com/',
+  );
+  assert.equal(p?.title, 'T');
+  assert.equal(p?.imageUrl, null);
+  assert.equal(
+    parsePreview('<meta property="og:title" content="T"><meta property="og:image" content="/a.png">', 'http://[::1]/')
+      ?.imageUrl,
+    null,
+  );
+});
+
+void test('bare values, stray slashes and unclosed tags parse as before', () => {
+  assert.equal(parsePreview('<meta property=og:title content=Bare/>', 'https://a.com/')?.title, 'Bare/');
+  assert.equal(parsePreview('<meta / property = "og:title"  content = \'x\' />', 'https://a.com/')?.title, 'x');
+  assert.equal(parsePreview('<title>no end', 'https://a.com/')?.title, 'no end');
+  assert.equal(parsePreview('<TITLE a=">">T</Title><title>second</title>', 'https://a.com/')?.title, 'T');
+  assert.equal(parsePreview('<meta property="og:title" content="unclosed', 'https://a.com/')?.title, 'unclosed');
+});

@@ -137,7 +137,7 @@ export default function MessageList({ roomId, onActions }: Readonly<MessageListP
   useEffect(() => {
     if (newest && newest.id !== newestIdRef.current && newestIdRef.current !== undefined && newest.senderId === myId) {
       setOpenedMarkerId(null);
-      listRef.current?.scrollToEnd({ animated: true });
+      listRef.current?.scrollToEnd({ animated: !reduceMotion });
     }
     newestIdRef.current = newest?.id;
   }, [newest, myId]);
@@ -176,7 +176,7 @@ export default function MessageList({ roomId, onActions }: Readonly<MessageListP
       Alert.alert(t('chat.originalNotFound'));
       return;
     }
-    listRef.current?.scrollToIndex({ index, animated: true, viewPosition: 0.5 }).catch(() => undefined);
+    listRef.current?.scrollToIndex({ index, animated: !reduceMotion, viewPosition: 0.5 }).catch(() => undefined);
   };
 
   if (isLoading) {

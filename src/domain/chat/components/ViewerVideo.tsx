@@ -75,7 +75,10 @@ export default function ViewerVideo({
 
   // handle
   const handleSeek = (t: number) => {
-    player.currentTime = Math.min(Math.max(t, 0), player.duration || 0);
+    const at = Math.min(Math.max(t, 0), player.duration || 0);
+    player.currentTime = at;
+    // 멈춰 있으면 timeUpdate 가 오지 않으므로 표시 시간도 바로 맞춘다
+    setCurrentTime(at);
   };
 
   return (

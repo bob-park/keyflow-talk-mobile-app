@@ -131,29 +131,32 @@ export default function VideoControls({
       <View className="bg-black/60" style={{ paddingBottom: insets.bottom + 48 }} pointerEvents="box-none">
         <View className="flex-row items-center gap-2 px-3" pointerEvents="box-none">
           <PlayButton playing={playing} size={20} className="size-11" onToggle={onToggle} overlayTap={overlayTap} />
-          <GestureDetector gesture={scrub}>
-            <View
-              className="h-11 min-w-0 flex-1 justify-center"
-              onLayout={(e) => setBarWidth(e.nativeEvent.layout.width)}
-              accessible
-              accessibilityRole="adjustable"
-              accessibilityLabel={t('chat.seek')}
-              accessibilityValue={{ text: `${formatDuration(shown)} / ${formatDuration(duration)}` }}
-              accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
-              onAccessibilityAction={(e) =>
-                onSeek(currentTime + (e.nativeEvent.actionName === 'increment' ? SEEK_STEP : -SEEK_STEP))
-              }
-            >
-              <View className="h-1 overflow-hidden rounded-full bg-white/30">
-                <View className="h-full bg-white" style={{ width: `${progress * 100}%` }} />
-              </View>
+          {/* iOS 에서는 GestureDetector 가 레이아웃에서 빠지지 않아 안쪽 flex-1 이 폭 0 이 된다: 바깥에서 재고 안쪽엔 폭을 직접 준다 */}
+          <View className="h-11 min-w-0 flex-1" onLayout={(e) => setBarWidth(e.nativeEvent.layout.width)}>
+            <GestureDetector gesture={scrub}>
               <View
-                className="absolute size-3 rounded-full bg-white"
-                style={{ left: progress * barWidth - 6 }}
-                pointerEvents="none"
-              />
-            </View>
-          </GestureDetector>
+                className="h-11 justify-center"
+                style={{ width: barWidth }}
+                accessible
+                accessibilityRole="adjustable"
+                accessibilityLabel={t('chat.seek')}
+                accessibilityValue={{ text: `${formatDuration(shown)} / ${formatDuration(duration)}` }}
+                accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
+                onAccessibilityAction={(e) =>
+                  onSeek(currentTime + (e.nativeEvent.actionName === 'increment' ? SEEK_STEP : -SEEK_STEP))
+                }
+              >
+                <View className="h-1 overflow-hidden rounded-full bg-white/30">
+                  <View className="h-full bg-white" style={{ width: `${progress * 100}%` }} />
+                </View>
+                <View
+                  className="absolute size-3 rounded-full bg-white"
+                  style={{ left: progress * barWidth - 6 }}
+                  pointerEvents="none"
+                />
+              </View>
+            </GestureDetector>
+          </View>
           <Text className="text-xs text-white tabular-nums">
             {formatDuration(shown)} / {formatDuration(duration)}
           </Text>

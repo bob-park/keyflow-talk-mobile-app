@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useRef, useState } from 'react';
 
 import { Alert } from 'react-native';
 
@@ -31,11 +31,12 @@ import {
 } from '@/domain/chat/queries/messages';
 import { useStore } from '@/shared/store/rootStore';
 import { URL_TTL_MS, attachmentPollInterval, optimisticFileMessage, uploadOutcome } from '@/utils/attachments';
-import type { UploadStates } from '@/utils/attachments';
+import type { DownloadMap, DownloadState, UploadStates } from '@/utils/attachments';
 import { isSending, mergeMessage, retryMessage } from '@/utils/messages';
 import type { SendAttempt } from '@/utils/messages';
 import { parseReplyTo } from '@/utils/reply';
 import type { ReplyTo } from '@/utils/reply';
+import { createThrottle } from '@/utils/throttle';
 
 import { useTranslation } from 'react-i18next';
 
@@ -251,27 +252,66 @@ export function useUploadStates(roomId: string): UploadStates {
 
 /**
  * Downloads an attachment into the cache with a fresh URL (they last 10 minutes) and opens the share sheet, where it
- * can be saved or opened in another app.
+ * can be saved or opened in another app. `downloads` holds each download's progress until the share sheet opens;
+ * `cancel` stops one quietly.
  */
 export function useShareAttachment(roomId: string) {
   // hooks
   const { t } = useTranslation();
 
-  // queries
-  const { mutate, isPending, variables } = useMutation<void, DefaultError, Attachment>({
-    mutationFn: async (a) => {
+  // state
+  const [downloads, setDownloads] = useState<DownloadMap>({});
+  const controllers = useRef<Record<string, AbortController>>({});
+
+  // handle
+  const setDownload = (id: string, state: DownloadState | undefined) =>
+    setDownloads((prev) => {
+      const next = { ...prev };
+      if (state) next[id] = state;
+      else delete next[id];
+      return next;
+    });
+
+  const download = async (a: Attachment, signal: AbortSignal) => {
+    // A fast download reports many times a second: a render at most every 100 ms is enough for the bar.
+    const progress = createThrottle<DownloadState>(100, (state) => {
+      if (!signal.aborted) setDownload(a.id, state);
+    });
+    try {
       const fresh = await getAttachment(roomId, a.messageId, a.id);
       if (!fresh.downloadUrl) throw new Error('no download url');
       // A folder per attachment keeps the original name without clashing with another of the same name.
       const dir = new Directory(Paths.cache, 'attachments', a.id);
       dir.create({ idempotent: true, intermediates: true });
-      const file = await File.downloadFileAsync(fresh.downloadUrl, new File(dir, a.originalFilename), {
+      // An abort during `getAttachment` rejects here at once.
+      return await File.downloadFileAsync(fresh.downloadUrl, new File(dir, a.originalFilename), {
         idempotent: true,
+        signal,
+        onProgress: ({ bytesWritten, totalBytes }) =>
+          progress.push({ received: bytesWritten, total: totalBytes < 0 ? null : totalBytes }),
       });
-      await Sharing.shareAsync(file.uri, { mimeType: a.mimeType || undefined, dialogTitle: a.originalFilename });
-    },
-    onError: () => Alert.alert(t('chat.downloadFailed')),
-  });
+    } finally {
+      progress.cancel();
+      delete controllers.current[a.id];
+      setDownload(a.id, undefined);
+    }
+  };
 
-  return { share: mutate, sharingId: isPending ? variables?.id : undefined };
+  const share = (a: Attachment) => {
+    if (controllers.current[a.id]) return;
+    const controller = new AbortController();
+    controllers.current[a.id] = controller;
+    setDownload(a.id, { received: 0, total: null });
+    download(a, controller.signal)
+      .then((file) =>
+        Sharing.shareAsync(file.uri, { mimeType: a.mimeType || undefined, dialogTitle: a.originalFilename }),
+      )
+      .catch((err: unknown) => {
+        if (!(err instanceof Error && err.name === 'AbortError')) Alert.alert(t('chat.downloadFailed'));
+      });
+  };
+
+  const cancel = (id: string) => controllers.current[id]?.abort();
+
+  return { share, cancel, downloads };
 }

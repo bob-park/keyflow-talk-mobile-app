@@ -41,7 +41,7 @@ export default function AttachmentView({ message, mine, onLongPress }: Readonly<
   // queries
   const draft = message.id.startsWith('tmp-');
   const { message: detail, fetchedAt, refetch } = useMessageDetail(message.roomId, message.id, !draft);
-  const { share, sharingId } = useShareAttachment(message.roomId);
+  const { share, downloads } = useShareAttachment(message.roomId);
 
   const source = draft ? message : detail;
 
@@ -94,7 +94,7 @@ export default function AttachmentView({ message, mine, onLongPress }: Readonly<
           key={a.id}
           attachment={a}
           progress={progressOf(a)}
-          busy={sharingId === a.id}
+          busy={!!downloads[a.id]}
           onShare={share}
           onLongPress={onLongPress}
         />

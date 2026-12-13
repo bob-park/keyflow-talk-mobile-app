@@ -47,7 +47,7 @@ export default function AttachmentViewer() {
 
   // queries
   const { message } = useMessageDetail(roomId, messageId, true);
-  const { share, sharingId } = useShareAttachment(roomId);
+  const { share, downloads } = useShareAttachment(roomId);
 
   // The same list the grid's index counts in.
   const media = viewerMedia(message?.attachments ?? []);
@@ -166,7 +166,7 @@ export default function AttachmentViewer() {
         index={current}
         total={media.length}
         visible={controlsVisible}
-        sharing={!!item && sharingId === item.id}
+        sharing={!!item && !!downloads[item.id]}
         onClose={handleClose}
         onShare={() => item && share(item)}
       />

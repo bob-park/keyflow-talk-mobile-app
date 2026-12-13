@@ -56,7 +56,7 @@ function VideoPreview({ a, play }: Readonly<{ a: Attachment; play: boolean }>) {
         </View>
       )}
       {duration !== null && (
-        <View className="absolute right-1.5 bottom-1.5 rounded-full bg-black/50 px-1.5">
+        <View className="absolute right-1.5 bottom-1.5 rounded-full bg-black/60 px-1.5">
           <Text className="text-xs font-semibold text-white tabular-nums">{formatDuration(duration)}</Text>
         </View>
       )}
@@ -140,7 +140,7 @@ export default function AttachmentGrid({
               </View>
             )}
             {more && (
-              <View className="absolute inset-0 items-center justify-center bg-black/50">
+              <View className="absolute inset-0 items-center justify-center bg-black/60">
                 <Text className="text-base font-bold text-white">+{extra}</Text>
               </View>
             )}

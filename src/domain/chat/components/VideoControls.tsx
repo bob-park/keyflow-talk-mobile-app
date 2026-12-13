@@ -6,12 +6,16 @@ import type { TapGesture } from 'react-native-gesture-handler';
 import Animated, { FadeIn, FadeOut, useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { LinearGradient } from 'expo-linear-gradient';
+
 import Icon from '@/shared/components/icons/Icon';
 import { formatDuration } from '@/utils/viewer';
 
 import { useTranslation } from 'react-i18next';
 
 const SEEK_STEP = 5;
+// 받침(black/60) 위 가장자리를 영상 쪽으로 옅게 풀어 띠처럼 보이지 않게 한다
+const FADE_IN = ['rgba(0, 0, 0, 0)', 'rgba(0, 0, 0, 0.6)'] as const;
 
 interface VideoControlsProps {
   playing: boolean;
@@ -122,39 +126,38 @@ export default function VideoControls({
           overlayTap={overlayTap}
         />
       </View>
-      {/* 뷰어 아래쪽 막(파일 이름 줄) 위에 놓는다 */}
-      <View
-        className="flex-row items-center gap-2 px-3"
-        style={{ marginBottom: insets.bottom + 48 }}
-        pointerEvents="box-none"
-      >
-        <PlayButton playing={playing} size={20} className="size-11" onToggle={onToggle} overlayTap={overlayTap} />
-        <GestureDetector gesture={scrub}>
-          <View
-            className="h-11 min-w-0 flex-1 justify-center"
-            onLayout={(e) => setBarWidth(e.nativeEvent.layout.width)}
-            accessible
-            accessibilityRole="adjustable"
-            accessibilityLabel={t('chat.seek')}
-            accessibilityValue={{ text: `${formatDuration(shown)} / ${formatDuration(duration)}` }}
-            accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
-            onAccessibilityAction={(e) =>
-              onSeek(currentTime + (e.nativeEvent.actionName === 'increment' ? SEEK_STEP : -SEEK_STEP))
-            }
-          >
-            <View className="h-1 overflow-hidden rounded-full bg-white/30">
-              <View className="h-full bg-white" style={{ width: `${progress * 100}%` }} />
-            </View>
+      {/* 뷰어 아래쪽 막(파일 이름 줄) 위에 놓는다; 흰 프레임 위에서도 시간 글자가 4.5:1 이상 되게 줄 뒤를 black/60 으로 받친다 */}
+      <LinearGradient colors={FADE_IN} style={{ height: 24 }} pointerEvents="none" />
+      <View className="bg-black/60" style={{ paddingBottom: insets.bottom + 48 }} pointerEvents="box-none">
+        <View className="flex-row items-center gap-2 px-3" pointerEvents="box-none">
+          <PlayButton playing={playing} size={20} className="size-11" onToggle={onToggle} overlayTap={overlayTap} />
+          <GestureDetector gesture={scrub}>
             <View
-              className="absolute size-3 rounded-full bg-white"
-              style={{ left: progress * barWidth - 6 }}
-              pointerEvents="none"
-            />
-          </View>
-        </GestureDetector>
-        <Text className="text-xs text-white tabular-nums">
-          {formatDuration(shown)} / {formatDuration(duration)}
-        </Text>
+              className="h-11 min-w-0 flex-1 justify-center"
+              onLayout={(e) => setBarWidth(e.nativeEvent.layout.width)}
+              accessible
+              accessibilityRole="adjustable"
+              accessibilityLabel={t('chat.seek')}
+              accessibilityValue={{ text: `${formatDuration(shown)} / ${formatDuration(duration)}` }}
+              accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
+              onAccessibilityAction={(e) =>
+                onSeek(currentTime + (e.nativeEvent.actionName === 'increment' ? SEEK_STEP : -SEEK_STEP))
+              }
+            >
+              <View className="h-1 overflow-hidden rounded-full bg-white/30">
+                <View className="h-full bg-white" style={{ width: `${progress * 100}%` }} />
+              </View>
+              <View
+                className="absolute size-3 rounded-full bg-white"
+                style={{ left: progress * barWidth - 6 }}
+                pointerEvents="none"
+              />
+            </View>
+          </GestureDetector>
+          <Text className="text-xs text-white tabular-nums">
+            {formatDuration(shown)} / {formatDuration(duration)}
+          </Text>
+        </View>
       </View>
     </Animated.View>
   );

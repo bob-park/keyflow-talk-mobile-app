@@ -137,6 +137,7 @@
     "languageSystem": "시스템",
     "version": "버전",
     "logout": "로그아웃",
+    "logoutConfirmTitle": "로그아웃할까요?",
     "leader": "리더"
   },
   "time": {

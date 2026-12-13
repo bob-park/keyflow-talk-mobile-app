@@ -140,6 +140,7 @@
     "languageSystem": "System",
     "version": "Version",
     "logout": "Log out",
+    "logoutConfirmTitle": "Log out?",
     "leader": "Lead"
   },
   "time": {

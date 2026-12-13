@@ -20,7 +20,7 @@ export default function Settings() {
   return (
     <View className="bg-body dark:bg-body-dark flex-1" style={{ paddingTop: insets.top }}>
       {/* 채팅 탭 머리줄과 같은 높이(버튼 size-11)로 두어 제목 위치를 맞춘다 */}
-      <View className="h-11 justify-center px-4">
+      <View className="min-h-11 justify-center px-4">
         <Text className="text-content dark:text-content-dark text-xl font-semibold" accessibilityRole="header">
           {t('tabs.settings')}
         </Text>

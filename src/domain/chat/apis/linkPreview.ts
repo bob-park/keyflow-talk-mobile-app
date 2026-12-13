@@ -1,0 +1,28 @@
+import { type LinkPreview, parsePreview } from '@/utils/linkPreview';
+import { isHttpUrl } from '@/utils/links';
+import { readHead } from '@/utils/readHead';
+
+const TIMEOUT_MS = 5000;
+const MAX_BYTES = 512 * 1024;
+
+/**
+ * The preview a linked page's `<head>` gives, or `null` on any failure (DESK `link_preview.rs` `fetch_preview`).
+ * Redirects are followed by the native layer, which does not let us cap them at 5 like DESK; the 5 s timeout bounds them.
+ */
+export async function getLinkPreview(url: string): Promise<LinkPreview | null> {
+  if (!isHttpUrl(url)) return null;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
+  try {
+    // Plain `fetch`, not the shared `api`: a third-party page must never get our token or cookies.
+    const res = await fetch(url, { credentials: 'omit', redirect: 'follow', signal: controller.signal });
+    if (!res.ok || !res.headers.get('content-type')?.includes('text/html')) return null;
+    // expo/fetch (the global fetch in Expo) streams `res.body`; RN's whatwg-fetch (EXPO_PUBLIC_USE_RN_FETCH) has none.
+    const head = res.body ? await readHead(res.body, MAX_BYTES) : (await res.text()).slice(0, MAX_BYTES);
+    return parsePreview(head, res.url || url);
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}

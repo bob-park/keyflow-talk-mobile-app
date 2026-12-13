@@ -211,6 +211,15 @@ export function formatProgress(done: number, total: number): { done: string; tot
 /** A whole percent padded to three figures, for the same reason. */
 export const padPercent = (percent: number) => String(percent).padStart(3, FIGURE_SPACE);
 
+/** A moving row's numbers (`padPercent`, `formatProgress`), or `null` when the size is unknown. */
+export function transferAmounts(
+  done: number,
+  total: number | null,
+): { percent: string; done: string; total: string } | null {
+  const percent = downloadPercent({ received: done, total });
+  return total && percent !== null ? { percent: padPercent(percent), ...formatProgress(done, total) } : null;
+}
+
 export function baseName(path: string): string {
   return path.split(/[\\/]/).pop() ?? path;
 }

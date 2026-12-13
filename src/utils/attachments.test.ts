@@ -24,6 +24,7 @@ import {
   progressFor,
   slotsExpireIn,
   splitAttachments,
+  transferAmounts,
   uploadOutcome,
   uploadPercent,
 } from './attachments.ts';
@@ -129,6 +130,13 @@ void test('padPercent: three figures wide', () => {
   assert.equal(padPercent(5), `${FIG}${FIG}5`);
   assert.equal(padPercent(42), `${FIG}42`);
   assert.equal(padPercent(100), '100');
+});
+
+void test('transferAmounts: a padded percent and amounts, or null without a usable total', () => {
+  assert.deepEqual(transferAmounts(1.25 * MB, 3.2 * MB), { percent: `${FIG}39`, done: '1.3 MB', total: '3.2 MB' });
+  assert.deepEqual(transferAmounts(50 * MB, 45 * MB), { percent: '100', done: '45 MB', total: '45 MB' });
+  assert.equal(transferAmounts(10, null), null);
+  assert.equal(transferAmounts(10, 0), null);
 });
 
 void test('baseName: either separator', () => {

@@ -103,6 +103,7 @@
     "camera": "Take a photo",
     "files": "Files",
     "closeViewer": "Close",
+    "share": "Share",
     "photoPosition": "{{index}} / {{total}}",
     "play": "Play",
     "pause": "Pause",

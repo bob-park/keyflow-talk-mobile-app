@@ -1,4 +1,4 @@
-import { Pressable, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 import Animated, { FadeIn, FadeOut, useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -24,7 +24,10 @@ interface ViewerOverlayProps {
   index: number;
   total: number;
   visible: boolean;
+  /** The current item is downloading for the share sheet. */
+  sharing: boolean;
   onClose: () => void;
+  onShare: () => void;
 }
 
 function Sender({ senderId, sentAt }: Readonly<{ senderId: string; sentAt?: Date }>) {
@@ -53,7 +56,7 @@ function Sender({ senderId, sentAt }: Readonly<{ senderId: string; sentAt?: Date
   );
 }
 
-/** The viewer's top bar (close, sender, time) and bottom bar (filename, position) over dark scrims. */
+/** The viewer's top bar (close, sender, time, share) and bottom bar (filename, position) over dark scrims. */
 export default function ViewerOverlay({
   senderId,
   sentAt,
@@ -61,7 +64,9 @@ export default function ViewerOverlay({
   index,
   total,
   visible,
+  sharing,
   onClose,
+  onShare,
 }: Readonly<ViewerOverlayProps>) {
   // hooks
   const { t } = useTranslation();
@@ -88,7 +93,21 @@ export default function ViewerOverlay({
           >
             <Icon name="close" size={20} color="#ffffff" />
           </Pressable>
-          {senderId !== undefined && <Sender senderId={senderId} sentAt={sentAt} />}
+          {senderId !== undefined ? (
+            <Sender senderId={senderId} sentAt={sentAt} />
+          ) : (
+            <View className="flex-1" pointerEvents="none" />
+          )}
+          <Pressable
+            className="size-11 items-center justify-center rounded-full bg-black/40 active:opacity-60"
+            accessibilityRole="button"
+            accessibilityLabel={t('chat.share')}
+            accessibilityState={{ disabled: sharing, busy: sharing }}
+            disabled={sharing}
+            onPress={onShare}
+          >
+            {sharing ? <ActivityIndicator color="#ffffff" /> : <Icon name="upload" size={20} color="#ffffff" />}
+          </Pressable>
         </View>
       </LinearGradient>
       <LinearGradient

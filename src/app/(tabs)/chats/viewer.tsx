@@ -17,7 +17,7 @@ import { StatusBar } from 'expo-status-bar';
 
 import ViewerOverlay from '@/domain/chat/components/ViewerOverlay';
 import ViewerVideo from '@/domain/chat/components/ViewerVideo';
-import { useMessageDetail } from '@/domain/chat/queries/attachments';
+import { useMessageDetail, useShareAttachment } from '@/domain/chat/queries/attachments';
 import { parseServerDate } from '@/utils/relativeTime';
 import { shouldDismiss, viewerMedia } from '@/utils/viewer';
 
@@ -47,9 +47,11 @@ export default function AttachmentViewer() {
 
   // queries
   const { message } = useMessageDetail(roomId, messageId, true);
+  const { share, sharingId } = useShareAttachment(roomId);
 
   // The same list the grid's index counts in.
   const media = viewerMedia(message?.attachments ?? []);
+  const item = media[current];
   const controlsVisible = visible && !dragging;
 
   // handle
@@ -65,7 +67,7 @@ export default function AttachmentViewer() {
 
   // A vertical drag moves the page and lets the chat room show through; sideways fails it so paging stays native.
   const pan = usePanGesture({
-    enabled: !zoomed[media[current]?.id ?? ''] && !scrubbing,
+    enabled: !zoomed[item?.id ?? ''] && !scrubbing,
     activeOffsetY: [-10, 10],
     failOffsetX: [-10, 10],
     maxPointers: 1,
@@ -154,11 +156,13 @@ export default function AttachmentViewer() {
       <ViewerOverlay
         senderId={message?.senderId ?? undefined}
         sentAt={message && parseServerDate(message.createdDate)}
-        filename={media[current]?.originalFilename ?? ''}
+        filename={item?.originalFilename ?? ''}
         index={current}
         total={media.length}
         visible={controlsVisible}
+        sharing={!!item && sharingId === item.id}
         onClose={handleClose}
+        onShare={() => item && share(item)}
       />
     </View>
   );

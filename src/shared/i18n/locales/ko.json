@@ -99,6 +99,7 @@
     "camera": "카메라로 찍기",
     "files": "파일",
     "closeViewer": "닫기",
+    "share": "공유",
     "photoPosition": "{{index}} / {{total}}",
     "play": "재생",
     "pause": "일시정지",

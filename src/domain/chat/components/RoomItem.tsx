@@ -26,13 +26,23 @@ interface RoomItemProps {
   onLongPress: (view: RoomView) => void;
   /** 밀어서 버튼을 열기 시작할 때: 부모가 먼저 열려 있던 줄을 닫는다 */
   onSwipeOpen: (row: SwipeableMethods) => void;
+  /** 밀어 연 버튼이 닫혔을 때 */
+  onSwipeClose: (row: SwipeableMethods) => void;
 }
 
 /**
  * 방 목록 한 줄: 아바타, 제목, 마지막 활동 시각, 마지막 메시지, 알림 꺼짐 아이콘, 안 읽은 수 배지.
  * 오른쪽으로 밀면 고정, 왼쪽으로 밀면 알림 끄기/켜기와 나가기(방장 방은 빼고). 열린 줄을 누르면 닫힌다
  */
-export default function RoomItem({ view, now, time, onPress, onLongPress, onSwipeOpen }: Readonly<RoomItemProps>) {
+export default function RoomItem({
+  view,
+  now,
+  time,
+  onPress,
+  onLongPress,
+  onSwipeOpen,
+  onSwipeClose,
+}: Readonly<RoomItemProps>) {
   // ref
   const rowRef = useRef<SwipeableMethods>(null);
 
@@ -115,65 +125,72 @@ export default function RoomItem({ view, now, time, onPress, onLongPress, onSwip
           {circle('pin', onAccentColor, 'bg-accent dark:bg-accent-dark', pinLabel, togglePin)}
         </View>
       )}
-      renderRightActions={() =>
-        me && (
-          <View className="bg-swipe-panel dark:bg-swipe-panel-dark flex-row items-center gap-3 px-3">
-            {circle(
-              muted ? 'bell' : 'bellOff',
-              '#ffffff',
-              'bg-swipe-mute dark:bg-swipe-mute-dark',
-              muteLabel,
-              toggleMuted,
-              muting,
-            )}
-            {canLeave && circle('logout', '#ffffff', 'bg-error', t('chat.leave'), leaveRoom)}
-          </View>
-        )
+      // 내 멤버 정보가 없으면 버튼이 없다: 빈 영역이 열리지 않게 넘기지 않는다
+      renderRightActions={
+        me
+          ? () => (
+              <View className="bg-swipe-panel dark:bg-swipe-panel-dark flex-row items-center gap-3 px-3">
+                {circle(
+                  muted ? 'bell' : 'bellOff',
+                  '#ffffff',
+                  'bg-swipe-mute dark:bg-swipe-mute-dark',
+                  muteLabel,
+                  toggleMuted,
+                  muting,
+                )}
+                {canLeave && circle('logout', '#ffffff', 'bg-error', t('chat.leave'), leaveRoom)}
+              </View>
+            )
+          : undefined
       }
       onSwipeableWillOpen={() => rowRef.current && onSwipeOpen(rowRef.current)}
+      onSwipeableClose={() => rowRef.current && onSwipeClose(rowRef.current)}
     >
-      <Pressable
-        className="bg-body dark:bg-body-dark flex-row items-center gap-2.5 px-4 py-2 active:opacity-60"
-        accessibilityRole="button"
-        accessibilityLabel={label}
-        accessibilityActions={actions}
-        onAccessibilityAction={(e) => handleAction(e.nativeEvent.actionName)}
-        onPress={() => onPress(view)}
-        onLongPress={() => onLongPress(view)}
-      >
-        {members.length > 0 && avatarIds.length > 0 ? (
-          <AvatarStack userIds={avatarIds} />
-        ) : (
-          <UserAvatar name={title} size={38} />
-        )}
-        <View className="min-w-0 flex-1">
-          <View className="flex-row items-center gap-1.5">
-            <Text className="text-content dark:text-content-dark shrink text-sm font-semibold" numberOfLines={1}>
-              {title}
-            </Text>
-            {muted && <Icon name="bellOff" size={13} color={mutedColor} />}
-            <Text className="text-muted dark:text-muted-dark ml-auto text-[11px] tabular-nums">{when}</Text>
+      {/* 누를 때 흐려지는 건 안쪽만: 바깥 배경은 불투명하게 남아 뒤의 버튼 영역을 가린다 */}
+      <View className="bg-body dark:bg-body-dark">
+        <Pressable
+          className="flex-row items-center gap-2.5 px-4 py-2 active:opacity-60"
+          accessibilityRole="button"
+          accessibilityLabel={label}
+          accessibilityActions={actions}
+          onAccessibilityAction={(e) => handleAction(e.nativeEvent.actionName)}
+          onPress={() => onPress(view)}
+          onLongPress={() => onLongPress(view)}
+        >
+          {members.length > 0 && avatarIds.length > 0 ? (
+            <AvatarStack userIds={avatarIds} />
+          ) : (
+            <UserAvatar name={title} size={38} />
+          )}
+          <View className="min-w-0 flex-1">
+            <View className="flex-row items-center gap-1.5">
+              <Text className="text-content dark:text-content-dark shrink text-sm font-semibold" numberOfLines={1}>
+                {title}
+              </Text>
+              {muted && <Icon name="bellOff" size={13} color={mutedColor} />}
+              <Text className="text-muted dark:text-muted-dark ml-auto text-[11px] tabular-nums">{when}</Text>
+            </View>
+            <View className="mt-0.5 flex-row items-center gap-1.5">
+              <Text className="text-muted dark:text-muted-dark flex-1 text-xs" numberOfLines={1}>
+                {preview}
+              </Text>
+              {badge && (
+                <View
+                  className={cx(
+                    'min-h-4 min-w-4 rounded-full px-1.5',
+                    // 알림을 끈 방은 흐리게 하지 않고 회색으로: 흐리게 하면 숫자가 대비 4.5:1 을 넘지 못했다
+                    muted ? 'bg-muted dark:bg-muted-dark' : 'bg-accent dark:bg-accent-dark',
+                  )}
+                >
+                  <Text className="text-on-accent dark:text-on-accent-dark text-center text-[10px] leading-4 font-semibold">
+                    {badge}
+                  </Text>
+                </View>
+              )}
+            </View>
           </View>
-          <View className="mt-0.5 flex-row items-center gap-1.5">
-            <Text className="text-muted dark:text-muted-dark flex-1 text-xs" numberOfLines={1}>
-              {preview}
-            </Text>
-            {badge && (
-              <View
-                className={cx(
-                  'min-h-4 min-w-4 rounded-full px-1.5',
-                  // 알림을 끈 방은 흐리게 하지 않고 회색으로: 흐리게 하면 숫자가 대비 4.5:1 을 넘지 못했다
-                  muted ? 'bg-muted dark:bg-muted-dark' : 'bg-accent dark:bg-accent-dark',
-                )}
-              >
-                <Text className="text-on-accent dark:text-on-accent-dark text-center text-[10px] leading-4 font-semibold">
-                  {badge}
-                </Text>
-              </View>
-            )}
-          </View>
-        </View>
-      </Pressable>
+        </Pressable>
+      </View>
     </ReanimatedSwipeable>
   );
 }

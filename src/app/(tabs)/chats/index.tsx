@@ -84,6 +84,10 @@ export default function Chats() {
     openRowRef.current = row;
   };
 
+  const handleSwipeClose = (row: SwipeableMethods) => {
+    if (openRowRef.current === row) openRowRef.current = null;
+  };
+
   const handleOpenRoom = (view: RoomView) =>
     router.push({ pathname: '/chats/[roomId]', params: { roomId: view.room.id } });
 
@@ -165,7 +169,8 @@ export default function Chats() {
               <SectionHead label={item.id === 'pinned' ? t('chat.pinnedSection') : t('chat.chatsSection')} />
             </View>
           ) : (
-            // FlashList 는 줄을 다른 방에 다시 쓴다: 열린 채로 넘어가지 않게 방마다 새로 만든다
+            // FlashList 는 줄을 다른 방에 다시 쓴다: 열린 채로 넘어가지 않게 방마다 새로 만든다.
+            // reset() 은 탭 제스처·오른쪽 진행값을 되돌리지 않아 다음 누르기를 삼킬 수 있다
             <RoomItem
               key={item.view.room.id}
               view={item.view}
@@ -174,6 +179,7 @@ export default function Chats() {
               onPress={handleOpenRoom}
               onLongPress={setActionsFor}
               onSwipeOpen={handleSwipeOpen}
+              onSwipeClose={handleSwipeClose}
             />
           )
         }

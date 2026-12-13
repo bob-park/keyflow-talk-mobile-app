@@ -1,5 +1,7 @@
 import { useContext } from 'react';
 
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
+
 import { DarkTheme, DefaultTheme, ThemeProvider as NavigationThemeProvider, Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 
@@ -51,19 +53,21 @@ const RootStackLayout = () => {
 
 export default function RootLayout() {
   return (
-    <ThemeProvider>
-      <I18nProvider>
-        <RQProvider>
-          <AuthProvider>
-            <NotificationProvider>
-              <AnimateAppLoader>
-                <StatusBar style="auto" animated />
-                <RootStackLayout />
-              </AnimateAppLoader>
-            </NotificationProvider>
-          </AuthProvider>
-        </RQProvider>
-      </I18nProvider>
-    </ThemeProvider>
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <ThemeProvider>
+        <I18nProvider>
+          <RQProvider>
+            <AuthProvider>
+              <NotificationProvider>
+                <AnimateAppLoader>
+                  <StatusBar style="auto" animated />
+                  <RootStackLayout />
+                </AnimateAppLoader>
+              </NotificationProvider>
+            </AuthProvider>
+          </RQProvider>
+        </I18nProvider>
+      </ThemeProvider>
+    </GestureHandlerRootView>
   );
 }

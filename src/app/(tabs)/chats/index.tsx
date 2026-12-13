@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { ActivityIndicator, Pressable, RefreshControl, Text, TextInput, View } from 'react-native';
+import type { SwipeableMethods } from 'react-native-gesture-handler/ReanimatedSwipeable';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useRouter } from 'expo-router';
@@ -31,6 +32,10 @@ export default function Chats() {
   const [now, setNow] = useState<Date>(() => new Date());
   const [refreshing, setRefreshing] = useState<boolean>(false);
   const [actionsFor, setActionsFor] = useState<RoomView | null>(null);
+
+  // ref
+  // 밀어서 연 줄은 한 번에 하나만
+  const openRowRef = useRef<SwipeableMethods | null>(null);
 
   // hooks
   const { t } = useTranslation();
@@ -72,6 +77,11 @@ export default function Chats() {
   const handleEndReached = () => {
     // 실패한 페이지는 끝에 머무는 동안 다시 부르지 않는다. 다음 새로고침이 오류를 지운다
     if (hasMore && !isLoadingMore && !error) loadMore();
+  };
+
+  const handleSwipeOpen = (row: SwipeableMethods) => {
+    if (openRowRef.current !== row) openRowRef.current?.close();
+    openRowRef.current = row;
   };
 
   const handleOpenRoom = (view: RoomView) =>
@@ -151,14 +161,27 @@ export default function Chats() {
         getItemType={(row) => row.kind}
         renderItem={({ item }) =>
           item.kind === 'section' ? (
-            <SectionHead label={item.id === 'pinned' ? t('chat.pinnedSection') : t('chat.chatsSection')} />
+            <View className="px-4">
+              <SectionHead label={item.id === 'pinned' ? t('chat.pinnedSection') : t('chat.chatsSection')} />
+            </View>
           ) : (
-            <RoomItem view={item.view} now={now} time={time} onPress={handleOpenRoom} onLongPress={setActionsFor} />
+            // FlashList 는 줄을 다른 방에 다시 쓴다: 열린 채로 넘어가지 않게 방마다 새로 만든다
+            <RoomItem
+              key={item.view.room.id}
+              view={item.view}
+              now={now}
+              time={time}
+              onPress={handleOpenRoom}
+              onLongPress={setActionsFor}
+              onSwipeOpen={handleSwipeOpen}
+            />
           )
         }
         extraData={{ now, time }}
-        contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: tabBarSpace }}
+        // 줄을 밀면 드러나는 버튼 영역이 화면 끝까지 닿게 좌우 여백은 각 줄이 갖는다
+        contentContainerStyle={{ paddingBottom: tabBarSpace }}
         keyboardDismissMode="on-drag"
+        onScrollBeginDrag={() => openRowRef.current?.close()}
         keyboardShouldPersistTaps="handled"
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={handleRefresh} />}
         onEndReached={handleEndReached}

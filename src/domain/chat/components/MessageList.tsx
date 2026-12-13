@@ -144,7 +144,7 @@ export default function MessageList({ roomId, onActions }: Readonly<MessageListP
 
   // handle
   const handleStartReached = () => {
-    // 맨 위에 다시 들어올 때만 불린다: 실패한 페이지는 아래로 갔다 오면 다시 부른다. `error` 는 데이터가 있으면 안 지워져 막지 않는다
+    // 맨 위 근처에 닿을 때 불린다(onStartReached 와 handleScroll): 실패한 페이지는 아래로 갔다 오면 다시 부른다. `error` 는 데이터가 있으면 안 지워져 막지 않는다
     if (hasMore && !isLoadingMore) loadMore().catch(() => undefined);
   };
 

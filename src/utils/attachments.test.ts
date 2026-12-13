@@ -98,32 +98,32 @@ void test('fileBadge: by extension', () => {
 });
 
 void test('formatBytes: B, KB, MB, GB', () => {
-  assert.equal(formatBytes(0), '0 B');
-  assert.equal(formatBytes(900), '900 B');
-  assert.equal(formatBytes(88 * 1024), '88 KB');
-  assert.equal(formatBytes(2.4 * 1024 * 1024), '2.4 MB');
-  assert.equal(formatBytes(3 * 1024 ** 3), '3 GB');
+  assert.equal(formatBytes(0), '0\u00a0B');
+  assert.equal(formatBytes(900), '900\u00a0B');
+  assert.equal(formatBytes(88 * 1024), '88\u00a0KB');
+  assert.equal(formatBytes(2.4 * 1024 * 1024), '2.4\u00a0MB');
+  assert.equal(formatBytes(3 * 1024 ** 3), '3\u00a0GB');
 });
 
 const MB = 1024 * 1024;
 const FIG = '\u2007';
 
 void test("formatProgress: the done amount takes the total's unit and decimals", () => {
-  assert.deepEqual(formatProgress(1.25 * MB, 3.2 * MB), { done: '1.3 MB', total: '3.2 MB' });
-  assert.deepEqual(formatProgress(0, 3.2 * MB), { done: '0.0 MB', total: '3.2 MB' });
-  assert.deepEqual(formatProgress(45 * MB, 45 * MB), { done: '45 MB', total: '45 MB' });
+  assert.deepEqual(formatProgress(1.25 * MB, 3.2 * MB), { done: '1.3\u00a0MB', total: '3.2\u00a0MB' });
+  assert.deepEqual(formatProgress(0, 3.2 * MB), { done: '0.0\u00a0MB', total: '3.2\u00a0MB' });
+  assert.deepEqual(formatProgress(45 * MB, 45 * MB), { done: '45\u00a0MB', total: '45\u00a0MB' });
 });
 
 void test("formatProgress: the done amount is padded to the total's width, so it never changes length", () => {
-  assert.deepEqual(formatProgress(500 * 1024, 45 * MB), { done: `${FIG}0 MB`, total: '45 MB' });
-  assert.deepEqual(formatProgress(5, 900), { done: `${FIG}${FIG}5 B`, total: '900 B' });
+  assert.deepEqual(formatProgress(500 * 1024, 45 * MB), { done: `${FIG}0\u00a0MB`, total: '45\u00a0MB' });
+  assert.deepEqual(formatProgress(5, 900), { done: `${FIG}${FIG}5\u00a0B`, total: '900\u00a0B' });
   const total = 1.5 * 1024 ** 3;
   const lengths = new Set([0, 0.01, 0.3, 0.5, 0.999, 1].map((f) => formatProgress(f * total, total).done.length));
   assert.deepEqual([...lengths], [formatProgress(total, total).total.length]);
 });
 
 void test('formatProgress: more than the total reads as the total', () => {
-  assert.equal(formatProgress(50 * MB, 45 * MB).done, '45 MB');
+  assert.equal(formatProgress(50 * MB, 45 * MB).done, '45\u00a0MB');
 });
 
 void test('padPercent: three figures wide', () => {
@@ -133,8 +133,12 @@ void test('padPercent: three figures wide', () => {
 });
 
 void test('transferAmounts: a padded percent and amounts, or null without a usable total', () => {
-  assert.deepEqual(transferAmounts(1.25 * MB, 3.2 * MB), { percent: `${FIG}39`, done: '1.3 MB', total: '3.2 MB' });
-  assert.deepEqual(transferAmounts(50 * MB, 45 * MB), { percent: '100', done: '45 MB', total: '45 MB' });
+  assert.deepEqual(transferAmounts(1.25 * MB, 3.2 * MB), {
+    percent: `${FIG}39`,
+    done: '1.3\u00a0MB',
+    total: '3.2\u00a0MB',
+  });
+  assert.deepEqual(transferAmounts(50 * MB, 45 * MB), { percent: '100', done: '45\u00a0MB', total: '45\u00a0MB' });
   assert.equal(transferAmounts(10, null), null);
   assert.equal(transferAmounts(10, 0), null);
 });

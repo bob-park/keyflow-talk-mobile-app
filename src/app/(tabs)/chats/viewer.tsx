@@ -1,7 +1,15 @@
 import { useState } from 'react';
 
 import { FlatList, ScrollView, View, useWindowDimensions } from 'react-native';
-import { GestureDetector, useTapGesture } from 'react-native-gesture-handler';
+import { GestureDetector, useCompetingGestures, usePanGesture, useTapGesture } from 'react-native-gesture-handler';
+import Animated, {
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withSpring,
+  withTiming,
+} from 'react-native-reanimated';
+import { scheduleOnRN } from 'react-native-worklets';
 
 import { Image } from 'expo-image';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -10,19 +18,31 @@ import { StatusBar } from 'expo-status-bar';
 import ViewerOverlay from '@/domain/chat/components/ViewerOverlay';
 import { useMessageDetail } from '@/domain/chat/queries/attachments';
 import { parseServerDate } from '@/utils/relativeTime';
-import { viewerMedia } from '@/utils/viewer';
+import { shouldDismiss, viewerMedia } from '@/utils/viewer';
 
-/** A FILE message's photos and videos full screen, swiped sideways; pinch to zoom (iOS ScrollView zoom), tap to hide the overlay. */
+/** A FILE message's photos and videos full screen, swiped sideways; pinch to zoom (iOS ScrollView zoom), tap to hide the overlay, drag down to close. */
 export default function AttachmentViewer() {
   // hooks
   const { roomId, messageId, index } = useLocalSearchParams<{ roomId: string; messageId: string; index: string }>();
   const router = useRouter();
   const { width, height } = useWindowDimensions();
+  const reduceMotion = useReducedMotion();
 
   // state
   const start = Number(index) || 0;
   const [current, setCurrent] = useState<number>(start);
   const [visible, setVisible] = useState<boolean>(true);
+  const [dragging, setDragging] = useState<boolean>(false);
+  // Pages zoomed past 1, by attachment id; a zoomed page pans instead of closing.
+  const [zoomed, setZoomed] = useState<Record<string, boolean>>({});
+  // Task 10 sets this while the video progress bar is dragged.
+  const [scrubbing] = useState<boolean>(false);
+
+  // animation
+  const translateY = useSharedValue(0);
+  const backdrop = useSharedValue(1);
+  const backdropStyle = useAnimatedStyle(() => ({ opacity: backdrop.value }));
+  const contentStyle = useAnimatedStyle(() => ({ transform: [{ translateY: translateY.value }] }));
 
   // queries
   const { message } = useMessageDetail(roomId, messageId, true);
@@ -41,11 +61,44 @@ export default function AttachmentViewer() {
     onActivate: () => setVisible((v) => !v),
   });
 
+  // A vertical drag moves the page and lets the chat room show through; sideways fails it so paging stays native.
+  const pan = usePanGesture({
+    enabled: !zoomed[media[current]?.id ?? ''] && !scrubbing,
+    activeOffsetY: [-10, 10],
+    failOffsetX: [-10, 10],
+    onActivate: () => scheduleOnRN(setDragging, true),
+    onUpdate: (e) => {
+      translateY.value = e.translationY;
+      backdrop.value = 1 - Math.min(Math.max(e.translationY, 0) / height, 1) * 0.8;
+    },
+    onDeactivate: (e) => {
+      if (!e.canceled && shouldDismiss(e.translationY, e.velocityY, height)) {
+        if (reduceMotion) {
+          scheduleOnRN(handleClose);
+          return;
+        }
+        translateY.value = withTiming(height, { duration: 200 });
+        backdrop.value = withTiming(0, { duration: 200 }, (finished) => {
+          if (finished) scheduleOnRN(handleClose);
+        });
+        return;
+      }
+      translateY.value = reduceMotion ? 0 : withSpring(0);
+      backdrop.value = reduceMotion ? 1 : withSpring(1);
+      scheduleOnRN(setDragging, false);
+    },
+  });
+
+  // Whichever moves first wins: a still tap toggles the overlay, a vertical drag closes.
+  const gesture = useCompetingGestures(pan, tap);
+
   return (
-    <View className="flex-1 bg-black">
+    <View className="flex-1">
       <StatusBar style="light" />
-      <GestureDetector gesture={tap}>
-        <View className="flex-1">
+      {/* 화면은 투명하게 떠서, 이 검은 막이 옅어지면 뒤 채팅방이 비친다 */}
+      <Animated.View className="absolute inset-0 bg-black" style={backdropStyle} />
+      <GestureDetector gesture={gesture}>
+        <Animated.View className="flex-1" style={contentStyle}>
           <FlatList
             data={media}
             keyExtractor={(a) => a.id}
@@ -57,6 +110,12 @@ export default function AttachmentViewer() {
             onMomentumScrollEnd={(e) => setCurrent(Math.round(e.nativeEvent.contentOffset.x / width))}
             renderItem={({ item }) => (
               <ScrollView
+                onScroll={(e) => {
+                  const z = (e.nativeEvent.zoomScale ?? 1) > 1;
+                  setZoomed((prev) => (!!prev[item.id] === z ? prev : { ...prev, [item.id]: z }));
+                }}
+                scrollEventThrottle={16}
+                alwaysBounceVertical={false}
                 style={{ width, height }}
                 contentContainerStyle={{ width, height }}
                 maximumZoomScale={4}
@@ -76,7 +135,7 @@ export default function AttachmentViewer() {
               </ScrollView>
             )}
           />
-        </View>
+        </Animated.View>
       </GestureDetector>
       <ViewerOverlay
         senderId={message?.senderId ?? undefined}
@@ -84,7 +143,7 @@ export default function AttachmentViewer() {
         filename={media[current]?.originalFilename ?? ''}
         index={current}
         total={media.length}
-        visible={visible}
+        visible={visible && !dragging}
         onClose={handleClose}
       />
     </View>

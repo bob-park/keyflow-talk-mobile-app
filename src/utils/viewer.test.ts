@@ -3,7 +3,7 @@ import type { Attachment } from '@/domain/chat/apis/chat.dto';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { formatDuration, viewerMedia } from './viewer.ts';
+import { formatDuration, shouldDismiss, viewerMedia } from './viewer.ts';
 
 const att = (id: string, type: Attachment['type'], status: Attachment['status'] = 'COMPLETED'): Attachment => ({
   id,
@@ -35,4 +35,11 @@ test('formatDuration', () => {
   assert.equal(formatDuration(3723), '1:02:03');
   assert.equal(formatDuration(Number.NaN), '0:00');
   assert.equal(formatDuration(-5), '0:00');
+});
+
+test('shouldDismiss: far enough or flung down, never up', () => {
+  assert.equal(shouldDismiss(130, 0, 800), true);
+  assert.equal(shouldDismiss(100, 0, 800), false);
+  assert.equal(shouldDismiss(40, 1200, 800), true);
+  assert.equal(shouldDismiss(-200, -1500, 800), false);
 });

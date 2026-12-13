@@ -17,3 +17,9 @@ export function formatDuration(seconds: number): string {
   const s = String(total % 60).padStart(2, '0');
   return h > 0 ? `${h}:${String(m).padStart(2, '0')}:${s}` : `${m}:${s}`;
 }
+
+/** Whether a vertical drag released at `dy` (down is positive) with velocity `vy` closes the viewer: past 15% of the screen or flung down. Up never closes. */
+export function shouldDismiss(dy: number, vy: number, height: number): boolean {
+  'worklet';
+  return dy > 0 && (dy > height * 0.15 || vy > 1000);
+}

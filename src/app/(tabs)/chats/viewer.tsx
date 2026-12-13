@@ -58,6 +58,7 @@ export default function AttachmentViewer() {
   const handleClose = () => (router.canGoBack() ? router.back() : router.replace('/chats'));
   // 안정된 참조: 동영상의 자동 숨김 타이머가 뷰어가 다시 그려질 때마다 처음부터 세지 않게
   const hideOverlay = useCallback(() => setVisible(false), []);
+  const showOverlay = useCallback(() => setVisible(true), []);
 
   // One tap shows or hides the overlay; any movement fails it, so swiping and pinching never toggle. Video play buttons block it.
   const tap = useTapGesture({
@@ -127,6 +128,7 @@ export default function AttachmentViewer() {
                   scrubbing={scrubbing}
                   onScrubbingChange={setScrubbing}
                   onIdle={hideOverlay}
+                  onShow={showOverlay}
                   overlayTap={tap}
                 />
               ) : (

@@ -22,6 +22,8 @@ interface ViewerVideoProps {
   onScrubbingChange: (scrubbing: boolean) => void;
   /** Hides the viewer's overlay and controls once the video has played untouched for a while. */
   onIdle: () => void;
+  /** Brings the overlay and controls back: playback stopped (end, interruption) or a screen reader turned on. */
+  onShow: () => void;
   /** The viewer's overlay tap, passed to the play buttons so it waits for them. */
   overlayTap: TapGesture;
 }
@@ -37,6 +39,7 @@ export default function ViewerVideo({
   scrubbing,
   onScrubbingChange,
   onIdle,
+  onShow,
   overlayTap,
 }: Readonly<ViewerVideoProps>) {
   // ref
@@ -90,6 +93,12 @@ export default function ViewerVideo({
     const id = setTimeout(onIdle, AUTO_HIDE_MS);
     return () => clearTimeout(id);
   }, [active, isPlaying, controlsVisible, scrubbing, screenReader, onIdle]);
+
+  // 숨긴 채 멈추면(끝까지 재생, 전화 등으로 끊김) 닫기 · 재생 버튼이 없는 화면이 남는다: 다시 보인다.
+  // 화면 읽기를 켜면 숨은 컨트롤을 찾을 수 없으므로 역시 다시 보인다.
+  useEffect(() => {
+    if (active && (!isPlaying || screenReader)) onShow();
+  }, [active, isPlaying, screenReader, onShow]);
 
   useEffect(() => {
     const latest = attachment.downloadUrl ?? null;

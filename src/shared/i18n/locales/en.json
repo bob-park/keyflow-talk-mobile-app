@@ -65,7 +65,7 @@
     "cancelReply": "Cancel reply",
     "jumpToOriginal": "Go to the original message",
     "jumpToOriginalLabel": "Go to the original message: {{name}}, {{preview}}",
-    "originalNotFound": "Couldn't find the original message.",
+    "originalNotFound": "The original isn't in the loaded messages. Scroll up to load older messages, then try again.",
     "photoCount_one": "1 photo",
     "photoCount_other": "{{count}} photos",
     "andMore": "and {{n}} more",

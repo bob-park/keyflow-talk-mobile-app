@@ -62,7 +62,7 @@
     "cancelReply": "답장 취소",
     "jumpToOriginal": "원본 메시지로 이동",
     "jumpToOriginalLabel": "원본 메시지로 이동: {{name}}, {{preview}}",
-    "originalNotFound": "원본 메시지를 찾을 수 없어요.",
+    "originalNotFound": "불러온 메시지에 원본이 없어요. 위로 올려 이전 메시지를 불러온 뒤 다시 눌러 주세요.",
     "photoCount_other": "사진 {{count}}장",
     "andMore": "외 {{n}}개",
     "file": "파일",

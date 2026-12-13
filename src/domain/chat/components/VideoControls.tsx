@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 
 import { Text, View } from 'react-native';
-import { GestureDetector, useLongPressGesture, usePanGesture } from 'react-native-gesture-handler';
+import { GestureDetector, usePanGesture, useTapGesture } from 'react-native-gesture-handler';
+import type { TapGesture } from 'react-native-gesture-handler';
 import Animated, { FadeIn, FadeOut, useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -19,21 +20,25 @@ interface VideoControlsProps {
   onToggle: () => void;
   onSeek: (seconds: number) => void;
   onScrubbingChange: (scrubbing: boolean) => void;
+  /** The viewer's overlay tap; it waits for the play buttons so pressing one doesn't also hide the overlay. */
+  overlayTap: TapGesture;
 }
 
-/** Play/pause that wins the touch on finger down, so the viewer's tap (hide controls) never fires with it. */
+/** Play/pause as a tap: movement fails it so swiping down or paging still works, and it blocks the viewer's overlay tap. */
 function PlayButton({
   playing,
   size,
   className,
   onToggle,
-}: Readonly<{ playing: boolean; size: number; className: string; onToggle: () => void }>) {
+  overlayTap,
+}: Readonly<{ playing: boolean; size: number; className: string; onToggle: () => void; overlayTap: TapGesture }>) {
   // hooks
   const { t } = useTranslation();
-  const press = useLongPressGesture({
-    minDuration: 0,
+  const press = useTapGesture({
+    maxDistance: 10,
+    block: overlayTap,
     runOnJS: true,
-    onDeactivate: (e) => !e.canceled && onToggle(),
+    onActivate: onToggle,
   });
 
   return (
@@ -60,6 +65,7 @@ export default function VideoControls({
   onToggle,
   onSeek,
   onScrubbingChange,
+  overlayTap,
 }: Readonly<VideoControlsProps>) {
   // state
   const [barWidth, setBarWidth] = useState<number>(0);
@@ -108,7 +114,13 @@ export default function VideoControls({
       exiting={reduceMotion ? undefined : FadeOut}
     >
       <View className="flex-1 items-center justify-center" pointerEvents="box-none">
-        <PlayButton playing={playing} size={28} className="size-16 bg-black/40" onToggle={onToggle} />
+        <PlayButton
+          playing={playing}
+          size={28}
+          className="size-16 bg-black/40"
+          onToggle={onToggle}
+          overlayTap={overlayTap}
+        />
       </View>
       {/* 뷰어 아래쪽 막(파일 이름 줄) 위에 놓는다 */}
       <View
@@ -116,7 +128,7 @@ export default function VideoControls({
         style={{ marginBottom: insets.bottom + 48 }}
         pointerEvents="box-none"
       >
-        <PlayButton playing={playing} size={20} className="size-11" onToggle={onToggle} />
+        <PlayButton playing={playing} size={20} className="size-11" onToggle={onToggle} overlayTap={overlayTap} />
         <GestureDetector gesture={scrub}>
           <View
             className="h-11 min-w-0 flex-1 justify-center"

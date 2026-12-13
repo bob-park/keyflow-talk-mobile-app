@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 
 import { View, useWindowDimensions } from 'react-native';
+import type { TapGesture } from 'react-native-gesture-handler';
 
 import { VideoView, useVideoPlayer } from 'expo-video';
 
@@ -17,6 +18,8 @@ interface ViewerVideoProps {
   preload: boolean;
   controlsVisible: boolean;
   onScrubbingChange: (scrubbing: boolean) => void;
+  /** The viewer's overlay tap, passed to the play buttons so it waits for them. */
+  overlayTap: TapGesture;
 }
 
 /** One viewer page's video: starts paused, back to the first frame at the end, played with our own controls. */
@@ -26,6 +29,7 @@ export default function ViewerVideo({
   preload,
   controlsVisible,
   onScrubbingChange,
+  overlayTap,
 }: Readonly<ViewerVideoProps>) {
   // ref
   const resumeAt = useRef<number | null>(null);
@@ -92,6 +96,7 @@ export default function ViewerVideo({
           onToggle={() => (isPlaying ? player.pause() : player.play())}
           onSeek={handleSeek}
           onScrubbingChange={onScrubbingChange}
+          overlayTap={overlayTap}
         />
       )}
     </View>

@@ -55,7 +55,7 @@ export default function AttachmentViewer() {
   // handle
   const handleClose = () => (router.canGoBack() ? router.back() : router.replace('/chats'));
 
-  // One tap shows or hides the overlay; any movement fails it, so swiping and pinching never toggle.
+  // One tap shows or hides the overlay; any movement fails it, so swiping and pinching never toggle. Video play buttons block it.
   const tap = useTapGesture({
     numberOfTaps: 1,
     maxDistance: 10,
@@ -121,6 +121,7 @@ export default function AttachmentViewer() {
                   preload={Math.abs(i - current) <= 1}
                   controlsVisible={controlsVisible}
                   onScrubbingChange={setScrubbing}
+                  overlayTap={tap}
                 />
               ) : (
                 <ScrollView

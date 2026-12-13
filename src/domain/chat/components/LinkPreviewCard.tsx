@@ -1,10 +1,11 @@
 import { useState } from 'react';
 
-import { ActivityIndicator, Pressable, Text, View, useColorScheme, useWindowDimensions } from 'react-native';
+import { ActivityIndicator, Pressable, Text, View, useWindowDimensions } from 'react-native';
 
 import { Image } from 'expo-image';
 
 import { useLinkPreview } from '@/domain/chat/queries/linkPreview';
+import useIconColors from '@/shared/hooks/useIconColors';
 import { useFontScale } from '@/shared/providers/theme/ThemeProvider';
 import { hostOf, siteInitial } from '@/utils/links';
 
@@ -30,7 +31,7 @@ export default function LinkPreviewCard({
 
   // hooks
   const { t } = useTranslation();
-  const isDark = useColorScheme() === 'dark';
+  const colors = useIconColors();
   // 앱 글자 크기 설정과 OS 글자 크기(Text 의 allowFontScaling)가 함께 글자를 키운다
   const fontScale = useFontScale() * useWindowDimensions().fontScale;
 
@@ -52,7 +53,7 @@ export default function LinkPreviewCard({
     return (
       <View className={boxClass} style={{ height: boxHeight }}>
         <View className="items-center justify-center gap-2" style={{ height: IMAGE_HEIGHT }}>
-          <ActivityIndicator size="small" color={isDark ? '#ffffff' : '#000000'} />
+          <ActivityIndicator size="small" color={colors.content} />
           <Text className={cx('text-xs', secondary)}>{t('chat.linkPreviewLoading')}</Text>
         </View>
         <View className="gap-2 px-2.5 py-3" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
@@ -78,6 +79,8 @@ export default function LinkPreviewCard({
           style={{ width: '100%', height: IMAGE_HEIGHT }}
           source={{ uri: preview.imageUrl }}
           contentFit="cover"
+          // 미리보기는 앱이 켜져 있는 동안만: 이미지도 디스크에 남기지 않는다
+          cachePolicy="memory"
           accessible={false}
           accessibilityElementsHidden
           onError={() => setImageFailed(true)}

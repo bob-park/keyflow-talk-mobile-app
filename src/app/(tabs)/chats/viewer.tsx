@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
 import { FlatList, ScrollView, View, useWindowDimensions } from 'react-native';
 import { GestureDetector, useCompetingGestures, usePanGesture, useTapGesture } from 'react-native-gesture-handler';
@@ -17,9 +17,12 @@ import { StatusBar } from 'expo-status-bar';
 
 import ViewerOverlay from '@/domain/chat/components/ViewerOverlay';
 import ViewerVideo from '@/domain/chat/components/ViewerVideo';
-import { useMessageDetail, useShareAttachment } from '@/domain/chat/queries/attachments';
+import { abortDownloads, useMessageDetail, useShareAttachment } from '@/domain/chat/queries/attachments';
+import { useStore } from '@/shared/store/rootStore';
 import { parseServerDate } from '@/utils/relativeTime';
 import { shouldDismiss, viewerMedia } from '@/utils/viewer';
+
+const VIEWER_SCOPE = 'viewer';
 
 /** A FILE message's photos and videos full screen, swiped sideways; pinch to zoom photos (iOS ScrollView zoom), tap to hide the overlay, drag down to close. */
 export default function AttachmentViewer() {
@@ -47,12 +50,18 @@ export default function AttachmentViewer() {
 
   // queries
   const { message } = useMessageDetail(roomId, messageId, true);
-  const { share, downloads } = useShareAttachment(roomId);
+  const { share } = useShareAttachment(roomId, VIEWER_SCOPE);
 
   // The same list the grid's index counts in.
   const media = viewerMedia(message?.attachments ?? []);
   const item = media[current];
+  // The store's download of the shown item, wherever it started (a file row of the room or this screen).
+  const downloading = useStore((s) => (item ? s.downloads[item.id] : undefined));
   const controlsVisible = visible && !dragging;
+
+  // useEffect
+  // Closed mid-download: stop it, so its share sheet doesn't open over the room.
+  useEffect(() => () => abortDownloads(VIEWER_SCOPE), []);
 
   // handle
   const handleClose = () => (router.canGoBack() ? router.back() : router.replace('/chats'));
@@ -166,7 +175,7 @@ export default function AttachmentViewer() {
         index={current}
         total={media.length}
         visible={controlsVisible}
-        sharing={!!item && !!downloads[item.id]}
+        sharing={!!downloading}
         onClose={handleClose}
         onShare={() => item && share(item)}
       />

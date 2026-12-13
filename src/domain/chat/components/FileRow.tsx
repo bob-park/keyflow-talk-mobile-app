@@ -4,6 +4,7 @@ import { Pressable, Text, View } from 'react-native';
 import type { LayoutChangeEvent } from 'react-native';
 import Animated, {
   Easing,
+  cancelAnimation,
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
@@ -14,8 +15,9 @@ import Animated, {
 import type { Attachment } from '@/domain/chat/apis/chat.dto';
 import Icon from '@/shared/components/icons/Icon';
 import useIconColors from '@/shared/hooks/useIconColors';
+import { useStore } from '@/shared/store/rootStore';
 import { downloadPercent, fileBadge, formatBytes, transferAmounts, uploadPercent } from '@/utils/attachments';
-import type { BadgeKind, DownloadState } from '@/utils/attachments';
+import type { BadgeKind } from '@/utils/attachments';
 
 import cx from 'classnames';
 import { useTranslation } from 'react-i18next';
@@ -46,9 +48,16 @@ function Sweep() {
 
   // useEffect
   useEffect(() => {
-    if (reduceMotion) return;
+    if (reduceMotion) {
+      // Turned on mid-sweep: stop where the bar stands still.
+      cancelAnimation(left);
+      left.value = 0;
+      return;
+    }
     left.value = -40;
     left.value = withRepeat(withTiming(100, { duration: 1200, easing: Easing.inOut(Easing.ease) }), -1);
+
+    return () => cancelAnimation(left);
   }, [left, reduceMotion]);
 
   // handle
@@ -73,7 +82,8 @@ function ProgressBar({ label, percent }: Readonly<{ label: string; percent: numb
   );
 }
 
-const MUTED = 'text-muted dark:text-muted-dark text-xs';
+// Content color while it moves, as the desktop's: the line that changes is the one to read.
+const STATUS = 'text-content dark:text-content-dark text-xs';
 
 /**
  * "verb 45% · 1.2 MB / 3.0 MB" on one line when it fits; otherwise the numbers alone, as on the desktop: the verb is
@@ -95,14 +105,14 @@ function AmountsLine({ verb, amounts }: Readonly<{ verb: string; amounts: string
       <Text
         accessibilityElementsHidden
         importantForAccessibility="no"
-        className={cx(MUTED, 'absolute opacity-0')}
+        className={cx(STATUS, 'absolute opacity-0')}
         numberOfLines={1}
         onLayout={measure('verb')}
       >
         {word}
       </Text>
-      {widths.verb + widths.amounts <= widths.line && <Text className={MUTED}>{word}</Text>}
-      <Text className={cx(MUTED, 'shrink tabular-nums')} onLayout={measure('amounts')}>
+      {widths.verb + widths.amounts <= widths.line && <Text className={STATUS}>{word}</Text>}
+      <Text className={cx(STATUS, 'shrink tabular-nums')} onLayout={measure('amounts')}>
         {amounts}
       </Text>
     </View>
@@ -113,8 +123,6 @@ interface FileRowProps {
   attachment: Attachment;
   /** The sender's progress while it uploads. */
   progress?: { sent: number; total: number };
-  /** Set while this attachment downloads for the share sheet. */
-  download?: DownloadState;
   /** Only a COMPLETED file can be downloaded. */
   onDownload?: (attachment: Attachment) => void;
   onCancelDownload?: (attachment: Attachment) => void;
@@ -129,11 +137,14 @@ interface FileRowProps {
 export default function FileRow({
   attachment: a,
   progress,
-  download,
   onDownload,
   onCancelDownload,
   onLongPress,
 }: Readonly<FileRowProps>) {
+  // store
+  // Per id: one row re-renders as its download moves, and a recycled row reads its own attachment's.
+  const download = useStore((s) => s.downloads[a.id]);
+
   // hooks
   const { t } = useTranslation();
   const colors = useIconColors();
@@ -187,7 +198,7 @@ export default function FileRow({
           {amounts ? (
             <AmountsLine verb={verb} amounts={t('chat.progressAmounts', amounts)} />
           ) : (
-            <Text className="text-muted dark:text-muted-dark text-xs tabular-nums">
+            <Text className={cx(moving ? STATUS : 'text-muted dark:text-muted-dark text-xs', 'tabular-nums')}>
               {moving ? (uploading ? `${verb}…` : verb) : formatBytes(a.fileSize)}
             </Text>
           )}

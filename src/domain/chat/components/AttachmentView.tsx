@@ -41,7 +41,8 @@ export default function AttachmentView({ message, mine, onLongPress }: Readonly<
   // queries
   const draft = message.id.startsWith('tmp-');
   const { message: detail, fetchedAt, refetch } = useMessageDetail(message.roomId, message.id, !draft);
-  const { share, cancel, downloads } = useShareAttachment(message.roomId);
+  // Scoped to the room: leaving it stops its downloads (the room screen calls `abortDownloads`).
+  const { share, cancel } = useShareAttachment(message.roomId, message.roomId);
 
   const source = draft ? message : detail;
 
@@ -94,7 +95,6 @@ export default function AttachmentView({ message, mine, onLongPress }: Readonly<
           key={a.id}
           attachment={a}
           progress={progressOf(a)}
-          download={downloads[a.id]}
           onDownload={share}
           onCancelDownload={(f) => cancel(f.id)}
           onLongPress={onLongPress}

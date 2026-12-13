@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useMemo } from 'react';
 
 import { Alert } from 'react-native';
 
@@ -31,7 +31,7 @@ import {
 } from '@/domain/chat/queries/messages';
 import { useStore } from '@/shared/store/rootStore';
 import { URL_TTL_MS, attachmentPollInterval, optimisticFileMessage, uploadOutcome } from '@/utils/attachments';
-import type { DownloadMap, DownloadState, UploadStates } from '@/utils/attachments';
+import type { DownloadState, UploadStates } from '@/utils/attachments';
 import { isSending, mergeMessage, retryMessage } from '@/utils/messages';
 import type { SendAttempt } from '@/utils/messages';
 import { parseReplyTo } from '@/utils/reply';
@@ -250,28 +250,27 @@ export function useUploadStates(roomId: string): UploadStates {
   }, [attempts]);
 }
 
+/** Downloads in flight (until their share sheet closed), by attachment id, with the screen scope that started each. */
+const inFlight = new Map<string, { controller: AbortController; scope: string }>();
+
+/** Stops the downloads a screen started; it calls this as it goes away, so no share sheet opens over another screen. */
+export function abortDownloads(scope: string) {
+  for (const entry of inFlight.values()) if (entry.scope === scope) entry.controller.abort();
+}
+
 /**
  * Downloads an attachment into the cache with a fresh URL (they last 10 minutes) and opens the share sheet, where it
- * can be saved or opened in another app. `downloads` holds each download's progress until the share sheet opens;
- * `cancel` stops one quietly.
+ * can be saved or opened in another app. Progress goes to the store's `downloads` (one per attachment, whichever row or
+ * screen shows it); `cancel` stops one quietly. `scope` names the screen that starts it, for `abortDownloads`.
  */
-export function useShareAttachment(roomId: string) {
+export function useShareAttachment(roomId: string, scope: string) {
+  // store
+  const setDownload = useStore((s) => s.setDownload);
+
   // hooks
   const { t } = useTranslation();
 
-  // state
-  const [downloads, setDownloads] = useState<DownloadMap>({});
-  const controllers = useRef<Record<string, AbortController>>({});
-
   // handle
-  const setDownload = (id: string, state: DownloadState | undefined) =>
-    setDownloads((prev) => {
-      const next = { ...prev };
-      if (state) next[id] = state;
-      else delete next[id];
-      return next;
-    });
-
   const download = async (a: Attachment, signal: AbortSignal) => {
     // A fast download reports many times a second: a render at most every 100 ms is enough for the bar.
     const progress = createThrottle<DownloadState>(100, (state) => {
@@ -292,26 +291,28 @@ export function useShareAttachment(roomId: string) {
       });
     } finally {
       progress.cancel();
-      delete controllers.current[a.id];
-      setDownload(a.id, undefined);
+      setDownload(a.id, null);
     }
   };
 
   const share = (a: Attachment) => {
-    if (controllers.current[a.id]) return;
+    // One at a time per attachment, until its share sheet closed: the same file is written to one path.
+    if (inFlight.has(a.id)) return;
     const controller = new AbortController();
-    controllers.current[a.id] = controller;
+    inFlight.set(a.id, { controller, scope });
     setDownload(a.id, { received: 0, total: null });
     download(a, controller.signal)
-      .then((file) =>
-        Sharing.shareAsync(file.uri, { mimeType: a.mimeType || undefined, dialogTitle: a.originalFilename }),
-      )
+      .then((file) => {
+        if (controller.signal.aborted) return undefined;
+        return Sharing.shareAsync(file.uri, { mimeType: a.mimeType || undefined, dialogTitle: a.originalFilename });
+      })
       .catch((err: unknown) => {
         if (!(err instanceof Error && err.name === 'AbortError')) Alert.alert(t('chat.downloadFailed'));
-      });
+      })
+      .finally(() => inFlight.delete(a.id));
   };
 
-  const cancel = (id: string) => controllers.current[id]?.abort();
+  const cancel = (id: string) => inFlight.get(id)?.controller.abort();
 
-  return { share, cancel, downloads };
+  return { share, cancel };
 }

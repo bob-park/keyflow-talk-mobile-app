@@ -27,6 +27,7 @@ void test('chatSessionDefaults resets per-account state', () => {
     editingMessageId: null,
     connection: 'connecting',
     uploads: {},
+    downloads: {},
     drafts: {},
     replies: {},
     typing: {},
@@ -67,4 +68,15 @@ void test('pins survive sign-out while the session state resets', () => {
   assert.deepEqual(s().pinnedRoomIds, ['b']);
   assert.equal(s().selectedRoomId, null);
   assert.deepEqual(s().drafts, {});
+});
+
+void test('setDownload keeps progress by attachment id and forgets it on null', () => {
+  const store = newStore();
+  const s = () => store.getState();
+  s().setDownload('a1', { received: 5, total: 10 });
+  s().setDownload('a2', { received: 0, total: null });
+  s().setDownload('a1', null);
+  assert.deepEqual(s().downloads, { a2: { received: 0, total: null } });
+  s().resetChat();
+  assert.deepEqual(s().downloads, {});
 });

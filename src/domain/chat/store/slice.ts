@@ -53,6 +53,7 @@ export function chatSessionDefaults(): ChatSession {
     editingMessageId: null,
     connection: 'connecting',
     uploads: {},
+    downloads: {},
     drafts: {},
     replies: {},
     typing: {},
@@ -104,6 +105,15 @@ const createChatSlice: SlicePattern<ChatState, BoundState> = (set) => ({
       },
       false,
       { type: 'chat/clearUpload' },
+    ),
+  setDownload: (id, download) =>
+    set(
+      (state) => {
+        if (download) state.downloads[id] = download;
+        else delete state.downloads[id];
+      },
+      false,
+      { type: 'chat/setDownload' },
     ),
   setDraft: (roomId, text) =>
     set(

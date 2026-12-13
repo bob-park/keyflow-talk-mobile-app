@@ -1,4 +1,4 @@
-import type { UploadProgressMap } from '@/utils/attachments';
+import type { DownloadMap, DownloadState, UploadProgressMap } from '@/utils/attachments';
 import type { ReplyTo } from '@/utils/reply';
 import type { TypingMap } from '@/utils/typing';
 
@@ -15,7 +15,7 @@ interface UploadProgress {
 /** What belongs to the signed-in account; `resetChat` puts it back on sign-out. */
 type ChatSession = Pick<
   ChatState,
-  'selectedRoomId' | 'editingMessageId' | 'connection' | 'uploads' | 'drafts' | 'replies' | 'typing'
+  'selectedRoomId' | 'editingMessageId' | 'connection' | 'uploads' | 'downloads' | 'drafts' | 'replies' | 'typing'
 >;
 
 interface ChatState {
@@ -30,6 +30,10 @@ interface ChatState {
   uploads: Record<string, UploadProgressMap>;
   setUploadProgress: (p: UploadProgress) => void;
   clearUpload: (clientId: string) => void;
+  /** Attachments downloading for the share sheet, by attachment id. Not persisted. */
+  downloads: DownloadMap;
+  /** `null` forgets the attachment's download. */
+  setDownload: (id: string, state: DownloadState | null) => void;
   /** Unsent composer text by room id, so switching rooms keeps it. */
   drafts: Record<string, string>;
   setDraft: (roomId: string, text: string) => void;

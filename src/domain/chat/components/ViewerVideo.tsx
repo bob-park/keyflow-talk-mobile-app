@@ -13,6 +13,8 @@ interface ViewerVideoProps {
   attachment: Attachment;
   /** The page on screen; paging away pauses. */
   active: boolean;
+  /** On or next to the page on screen; other pages drop their source so only a few players load at once. */
+  preload: boolean;
   controlsVisible: boolean;
   onScrubbingChange: (scrubbing: boolean) => void;
 }
@@ -21,6 +23,7 @@ interface ViewerVideoProps {
 export default function ViewerVideo({
   attachment,
   active,
+  preload,
   controlsVisible,
   onScrubbingChange,
 }: Readonly<ViewerVideoProps>) {
@@ -33,7 +36,7 @@ export default function ViewerVideo({
 
   // hooks
   const { width, height } = useWindowDimensions();
-  const player = useVideoPlayer(source, (p) => {
+  const player = useVideoPlayer(preload ? source : null, (p) => {
     p.timeUpdateEventInterval = 0.25;
   });
   const { isPlaying } = useEvent(player, 'playingChange', { isPlaying: player.playing });
@@ -62,7 +65,7 @@ export default function ViewerVideo({
 
   useEffect(() => {
     const latest = attachment.downloadUrl ?? null;
-    if (status !== 'error' || !latest || latest === source) return;
+    if (!latest || latest === source || (source && status !== 'error')) return;
     resumeAt.current = player.currentTime;
     setSource(latest);
   }, [status, attachment.downloadUrl, source, player]);
@@ -74,7 +77,13 @@ export default function ViewerVideo({
 
   return (
     <View style={{ width, height }}>
-      <VideoView player={player} nativeControls={false} contentFit="contain" style={{ width, height }} />
+      <VideoView
+        player={player}
+        nativeControls={false}
+        contentFit="contain"
+        style={{ width, height }}
+        accessibilityLabel={attachment.originalFilename}
+      />
       {controlsVisible && (
         <VideoControls
           playing={isPlaying}

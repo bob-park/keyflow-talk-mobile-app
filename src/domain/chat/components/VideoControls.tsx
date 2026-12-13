@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import { Text, View } from 'react-native';
 import { GestureDetector, useLongPressGesture, usePanGesture } from 'react-native-gesture-handler';
@@ -72,6 +72,10 @@ export default function VideoControls({
 
   const shown = scrubTime ?? currentTime;
   const progress = duration > 0 ? Math.min(Math.max(shown / duration, 0), 1) : 0;
+
+  // useEffect
+  // 끄는 중에 사라져도 뷰어의 닫기 · 넘기기가 잠긴 채로 남지 않게
+  useEffect(() => () => onScrubbingChange(false), [onScrubbingChange]);
 
   // handle
   const scrubTo = (x: number) => {

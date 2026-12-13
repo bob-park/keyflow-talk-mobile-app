@@ -118,6 +118,7 @@ export default function AttachmentViewer() {
                 <ViewerVideo
                   attachment={item}
                   active={i === current}
+                  preload={Math.abs(i - current) <= 1}
                   controlsVisible={controlsVisible}
                   onScrubbingChange={setScrubbing}
                 />

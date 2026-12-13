@@ -24,5 +24,7 @@ export async function getLinkPreview(url: string): Promise<LinkPreview | null> {
     return null;
   } finally {
     clearTimeout(timer);
+    // Stops native from buffering a body we returned early on (a big mp4/zip); a no-op once the body is read.
+    controller.abort();
   }
 }

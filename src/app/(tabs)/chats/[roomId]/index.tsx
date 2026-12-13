@@ -80,8 +80,10 @@ export default function ChatRoom() {
 
   useEffect(() => {
     // 키보드가 올라오면 홈 표시줄 여백은 필요 없다
-    const shown = Keyboard.addListener('keyboardWillShow', () => setKeyboardShown(true));
-    const hidden = Keyboard.addListener('keyboardWillHide', () => setKeyboardShown(false));
+    // Android 에는 keyboardWill* 이벤트가 없다
+    const ios = Platform.OS === 'ios';
+    const shown = Keyboard.addListener(ios ? 'keyboardWillShow' : 'keyboardDidShow', () => setKeyboardShown(true));
+    const hidden = Keyboard.addListener(ios ? 'keyboardWillHide' : 'keyboardDidHide', () => setKeyboardShown(false));
 
     return () => {
       shown.remove();
@@ -114,7 +116,8 @@ export default function ChatRoom() {
       <KeyboardAvoidingView
         style={{ flex: 1, overflow: 'hidden' }}
         contentContainerStyle={{ flex: 1 }}
-        behavior={Platform.OS === 'ios' ? 'position' : undefined}
+        // Android 도 edge-to-edge 라 adjustResize 로 창이 줄지 않는다: 같은 방식으로 올린다
+        behavior="position"
       >
         <MessageList roomId={roomId} onActions={setActionsFor} />
         <View style={{ paddingBottom: keyboardShown ? 8 : Math.max(insets.bottom, 12) }}>

@@ -56,6 +56,8 @@
     "sendFailed": "Not sent",
     "retry": "Retry",
     "edited": "(edited)",
+    "linkPreview": "Open link: {{title}} ({{site}})",
+    "linkPreviewLoading": "Loading preview…",
     "unreadBy_one": "Unread by {{count}}",
     "unreadBy_other": "Unread by {{count}}",
     "unknownUser": "Unknown user",

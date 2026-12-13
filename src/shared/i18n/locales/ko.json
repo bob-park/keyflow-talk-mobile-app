@@ -54,6 +54,8 @@
     "sendFailed": "전송 실패",
     "retry": "다시 시도",
     "edited": "(수정됨)",
+    "linkPreview": "링크 열기: {{title}} ({{site}})",
+    "linkPreviewLoading": "미리보기 불러오는 중…",
     "unreadBy_other": "{{count}}명 안 읽음",
     "unknownUser": "알 수 없는 사용자",
     "messageActions": "메시지 메뉴",

@@ -88,3 +88,45 @@ export function hostOf(url: string): string {
 export function siteInitial(url: string): string {
   return hostOf(url).charAt(0).toUpperCase() || '?';
 }
+
+/** IPv4 `a.b.c.d` as four numbers, or `undefined`. */
+function ipv4(host: string): number[] | undefined {
+  const parts = /^(\d+)\.(\d+)\.(\d+)\.(\d+)$/.exec(host)?.slice(1).map(Number);
+  return parts?.every((n) => n <= 255) ? parts : undefined;
+}
+
+/**
+ * Whether a URL hostname (as `new URL().hostname` gives it, IPv6 in brackets) may be fetched without reaching the
+ * phone's own network: not localhost / `.local` / a single-label name, nor a private, loopback, link-local or CGNAT
+ * address. shortcut: a public DNS name that resolves to a private IP still passes, check the resolved address
+ * natively if previews ever fetch through our own proxy or native module.
+ */
+export function isPublicHost(hostname: string): boolean {
+  const host = hostname
+    .toLowerCase()
+    .replace(/^\[|\]$/g, '')
+    .replace(/\.$/, '');
+  if (host.includes(':')) {
+    // IPv4-mapped (`::ffff:c0a8:101`) is checked as the IPv4 it carries
+    const mapped = /^::ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})$/.exec(host);
+    if (mapped) {
+      const [hi, lo] = [parseInt(mapped[1], 16), parseInt(mapped[2], 16)];
+      return isPublicHost(`${Math.floor(hi / 256)}.${hi % 256}.${Math.floor(lo / 256)}.${lo % 256}`);
+    }
+    return !(host === '::' || host === '::1' || /^f[cd]/.test(host) || /^fe[89ab]/.test(host));
+  }
+  const ip = ipv4(host);
+  if (ip) {
+    const [a, b] = ip;
+    return !(
+      a === 0 ||
+      a === 10 ||
+      a === 127 ||
+      (a === 169 && b === 254) ||
+      (a === 172 && b >= 16 && b <= 31) ||
+      (a === 192 && b === 168) ||
+      (a === 100 && b >= 64 && b <= 127)
+    );
+  }
+  return host.includes('.') && !host.endsWith('.local') && !host.endsWith('.localhost');
+}

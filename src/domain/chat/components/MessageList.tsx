@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { ActivityIndicator, Alert, Pressable, Text, View } from 'react-native';
 import type { NativeScrollEvent, NativeSyntheticEvent } from 'react-native';
+import { useReducedMotion } from 'react-native-reanimated';
 
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 
@@ -58,6 +59,7 @@ export default function MessageList({ roomId, onActions }: Readonly<MessageListP
   const myId = useStore((s) => s.userinfo)?.sub ?? '';
 
   // hooks
+  const reduceMotion = useReducedMotion();
   const { t } = useTranslation();
   const time = useTimeDict();
   const queryClient = useQueryClient();
@@ -129,6 +131,11 @@ export default function MessageList({ roomId, onActions }: Readonly<MessageListP
   const handleScroll = ({ nativeEvent }: NativeSyntheticEvent<NativeScrollEvent>) => {
     const { contentOffset, contentSize, layoutMeasurement } = nativeEvent;
     setAtBottom(contentSize.height - layoutMeasurement.height - contentOffset.y < NEAR_BOTTOM_PX);
+  };
+
+  // 입력 중 줄이 생기거나 커지면 맨 아래를 보던 때만 끝까지 내린다: 이전 메시지를 읽는 중이면 그대로 둔다
+  const handleTypingShown = () => {
+    if (atBottom) listRef.current?.scrollToEnd({ animated: !reduceMotion });
   };
 
   const handleStartReached = () => {
@@ -225,7 +232,7 @@ export default function MessageList({ roomId, onActions }: Readonly<MessageListP
       }
       ListFooterComponent={
         <View className="px-4">
-          <TypingIndicator roomId={roomId} />
+          <TypingIndicator roomId={roomId} onShown={handleTypingShown} />
         </View>
       }
     />

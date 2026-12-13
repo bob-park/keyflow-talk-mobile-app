@@ -56,7 +56,7 @@ function TyperAvatar({ userId, overlap }: Readonly<{ userId: string; overlap: bo
  * 다른 멤버가 입력 중일 때 목록 맨 아래 줄: 아바타, 첫 사람 이름, 점 3개 말풍선. `false` 가 오지 않은 표시는
  * `activeTypers` 가 10초 뒤 버린다. 타이머는 누군가 입력 중일 때만 돈다.
  */
-export default function TypingIndicator({ roomId }: Readonly<{ roomId: string }>) {
+export default function TypingIndicator({ roomId, onShown }: Readonly<{ roomId: string; onShown?: () => void }>) {
   // state
   const [now, setNow] = useState<number>(() => Date.now());
 
@@ -81,10 +81,10 @@ export default function TypingIndicator({ roomId }: Readonly<{ roomId: string }>
   const typers = activeTypers(marks, Math.max(now, ...Object.values(marks ?? {})));
   const first = typers[0];
 
-  return first ? <TypingRow first={first} typers={typers} /> : null;
+  return first ? <TypingRow first={first} typers={typers} onShown={onShown} /> : null;
 }
 
-function TypingRow({ first, typers }: Readonly<{ first: string; typers: string[] }>) {
+function TypingRow({ first, typers, onShown }: Readonly<{ first: string; typers: string[]; onShown?: () => void }>) {
   // hooks
   const { t } = useTranslation();
 
@@ -99,6 +99,7 @@ function TypingRow({ first, typers }: Readonly<{ first: string; typers: string[]
       className="mt-1.5 flex-row items-start gap-2"
       accessible
       accessibilityLiveRegion="polite"
+      onLayout={onShown}
       accessibilityLabel={others > 0 ? t('chat.typingMany', { name, n: others }) : t('chat.typingOne', { name })}
     >
       <View className="flex-row">

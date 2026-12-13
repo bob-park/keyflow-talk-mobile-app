@@ -177,9 +177,12 @@ export default function FileRow({
       <View
         importantForAccessibility="no-hide-descendants"
         accessibilityElementsHidden
-        className={cx('rounded-inner min-h-8 min-w-8 items-center justify-center px-0.5', BADGE_BG[badge.kind])}
+        className={cx('rounded-inner size-8 items-center justify-center', BADGE_BG[badge.kind])}
       >
-        <Text className={cx('text-xs font-bold', BADGE_TEXT[badge.kind])}>{badge.label}</Text>
+        {/* 고정 크기 배지 안에 맞춘 글자라 앱·OS 글자 크기를 따르지 않는다: 커지면 이름 칸이 0 폭이 된다. 10.5 = 기본 text-xs */}
+        <Text className={cx('font-bold', BADGE_TEXT[badge.kind])} style={{ fontSize: 10.5 }} allowFontScaling={false}>
+          {badge.label}
+        </Text>
       </View>
       <View className="min-w-0 flex-1">
         <View

@@ -21,7 +21,7 @@ const att = (id: string, type: Attachment['type'], status: Attachment['status'] 
   lastModifiedBy: null,
 });
 
-test('viewerMedia keeps completed photos and videos in registration order', () => {
+void test('viewerMedia keeps completed photos and videos in registration order', () => {
   const atts = [att('03', 'VIDEO'), att('01', 'IMAGE'), att('02', 'IMAGE', 'UPLOADING'), att('04', 'FILE')];
   assert.deepEqual(
     viewerMedia(atts).map((a) => a.id),
@@ -29,7 +29,7 @@ test('viewerMedia keeps completed photos and videos in registration order', () =
   );
 });
 
-test('formatDuration', () => {
+void test('formatDuration', () => {
   assert.equal(formatDuration(42), '0:42');
   assert.equal(formatDuration(75.6), '1:15');
   assert.equal(formatDuration(3723), '1:02:03');
@@ -37,7 +37,7 @@ test('formatDuration', () => {
   assert.equal(formatDuration(-5), '0:00');
 });
 
-test('shouldDismiss: far enough or flung down, never up', () => {
+void test('shouldDismiss: far enough or flung down, never up', () => {
   assert.equal(shouldDismiss(130, 0, 800), true);
   assert.equal(shouldDismiss(100, 0, 800), false);
   assert.equal(shouldDismiss(40, 1200, 800), true);

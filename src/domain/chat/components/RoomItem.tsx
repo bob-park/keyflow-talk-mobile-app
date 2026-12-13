@@ -121,7 +121,7 @@ export default function RoomItem({
     <ReanimatedSwipeable
       ref={rowRef}
       renderLeftActions={() => (
-        <View className="bg-swipe-panel dark:bg-swipe-panel-dark w-16 items-center justify-center">
+        <View className="w-16 items-center justify-center">
           {circle('pin', onAccentColor, 'bg-accent dark:bg-accent-dark', pinLabel, togglePin)}
         </View>
       )}
@@ -129,7 +129,7 @@ export default function RoomItem({
       renderRightActions={
         me
           ? () => (
-              <View className="bg-swipe-panel dark:bg-swipe-panel-dark flex-row items-center gap-3 px-3">
+              <View className="flex-row items-center gap-3 px-3">
                 {circle(
                   muted ? 'bell' : 'bellOff',
                   '#ffffff',

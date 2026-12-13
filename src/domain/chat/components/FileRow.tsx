@@ -111,10 +111,18 @@ function AmountsLine({ verb, amounts }: Readonly<{ verb: string; amounts: string
       >
         {word}
       </Text>
-      {widths.verb + widths.amounts <= widths.line && <Text className={STATUS}>{word}</Text>}
-      <Text className={cx(STATUS, 'shrink tabular-nums')} onLayout={measure('amounts')}>
+      {/* 숫자도 보이지 않는 복사본으로 잰다: 보이는 숫자는 shrink 라 동사를 보이면 줄어들어, 그 폭으로 정하면 매 틱 결정이 뒤집힌다 */}
+      <Text
+        accessibilityElementsHidden
+        importantForAccessibility="no"
+        className={cx(STATUS, 'absolute tabular-nums opacity-0')}
+        numberOfLines={1}
+        onLayout={measure('amounts')}
+      >
         {amounts}
       </Text>
+      {widths.verb + widths.amounts <= widths.line && <Text className={STATUS}>{word}</Text>}
+      <Text className={cx(STATUS, 'shrink tabular-nums')}>{amounts}</Text>
     </View>
   );
 }

@@ -15,7 +15,7 @@
 - 색은 Astryx 토큰(`src/app/global.css` `@theme`)만. raw hex 금지(테마 미리보기처럼 의도적으로 고정하는 곳 제외).
 - 문구는 `src/shared/i18n/locales/{ko,en}.json` 에 ko/en 둘 다.
 - 새 의존성은 `expo-video` 하나. `npx expo install expo-video` 로 설치(버전 핀은 Expo 가 정함). 네이티브 모듈이라 dev build 재빌드 필요.
-- 글자 크기 단계: small 0.9 / default 1 / large 1.25 / xlarge 1.5. ko 작게/기본/크게/아주 크게, en Small/Default/Large/Extra large.
+- 글자 크기 단계: small 0.9 / default 1 / large 1.1 / xlarge 1.2 (사용자가 구현 중 1.25/1.5 → 1.1/1.2 로 변경). 탭 메뉴 글자 · 아바타 대체 글자는 앱 배율 · 시스템 글자 크기 모두 따르지 않는다. ko 작게/기본/크게/아주 크게, en Small/Default/Large/Extra large.
 - 쓸어 닫기가 있어도 ✕ 닫기 버튼은 유지.
 - 로그아웃 확인: 제목 ko "로그아웃할까요?" / en "Log out?", 버튼 취소(cancel)·로그아웃(destructive), 본문 없음.
 - 맨 아래로 접근성 라벨 ko "맨 아래로" / en "Scroll to bottom", 새 메시지 알약 ko "새 메시지 {{n}}개" / en "{{n}} new messages".
@@ -24,7 +24,7 @@
 
 ## Review Focus
 
-- 150% + 시스템 글자 최대에서 머리줄·탭바·RoomItem 배지·설정 타일 라벨이 잘리지 않는다 → Task 4/5 시뮬레이터 체크 항목.
+- 120% + 시스템 글자 최대에서 머리줄·탭바·RoomItem 배지·설정 타일 라벨이 잘리지 않는다 → Task 4/5 시뮬레이터 체크 항목.
 - 확대한 사진을 위아래로 둘러봐도 닫히지 않는다 → Task 9 `shouldDismiss` 는 줌 상태와 무관하므로 제스처 `enabled` 조건을 시뮬레이터로 확인.
 - 진행 막대를 끄는 중 쓸어 닫기 · 가로 넘기기가 일어나지 않는다 → Task 10 체크 항목.
 - 업로드 중 · 실패한 동영상이 섞인 메시지에서 그리드 인덱스와 뷰어 인덱스가 같은 항목을 가리킨다 → Task 7 `viewerMedia` 테스트(UPLOADING 섞임).
@@ -115,7 +115,7 @@
 - [ ] **Step 1:** i18n 추가. 미리보기 문장(작성자 판단) ko "안녕하세요, 글자 크기를 미리 볼 수 있어요." / en "Hi there, this is how your messages will look."
 - [ ] **Step 2:** `FontSizeOptions`: `ThemeOptions` 와 같은 카드(`bg-surface rounded-container p-4`). 위에 미리보기 말풍선(`bg-bubble-in rounded-container px-3 py-2`, 본문은 말풍선 본문과 같은 `text-sm`) — 루트 배율을 따르므로 선택 즉시 커진다. 아래 `radiogroup` + `OptionCard` 4개. 타일 안 "가" 는 `allowFontScaling={false}` + `style={{ fontSize: 14 * FONT_SCALE[size] }}` 로 단계 크기 고정. 라벨이 큰 글자에서 잘리면 `numberOfLines` 를 2 로.
 - [ ] **Step 3:** 설정 화면에 `SectionHead label={t('settings.fontSize')}` + `<FontSizeOptions />` 를 언어 아래에.
-- [ ] **Step 4:** 시뮬레이터: 탭하면 앱 전체 글자가 즉시 바뀌고 재실행 후 유지. VoiceOver 로 radio 선택 상태 읽힘. 150% · ko/en · light/dark 잘림 없음.
+- [ ] **Step 4:** 시뮬레이터: 탭하면 앱 전체 글자가 즉시 바뀌고 재실행 후 유지. VoiceOver 로 radio 선택 상태 읽힘. 120% · ko/en · light/dark 잘림 없음.
 - [ ] **Step 5:** 커밋 `feat: 설정에 글자 크기 선택을 추가함`.
 
 ### Task 6: 맨 아래로 버튼 · 새 메시지 알약
@@ -186,7 +186,7 @@
 
 - [ ] **Step 1:** 뷰어에서 기존 상단 바를 `ViewerOverlay` 로 교체. `message.senderId`, `parseServerDate(message.createdDate)`, `media[current].originalFilename`.
 - [ ] **Step 2:** 화면 한 번 탭 → `visible` 토글(페이드). 탭은 `Gesture.Tap()` 으로 받아 줌 · 넘기기와 충돌하지 않게 `numberOfTaps(1)`.
-- [ ] **Step 3:** 시뮬레이터: 긴 파일 이름 말줄임에도 "2 / 5" 가 보임, 밝은 사진에서도 흰 글자 읽힘, 150% 글자에서 잘림 없음, ko/en.
+- [ ] **Step 3:** 시뮬레이터: 긴 파일 이름 말줄임에도 "2 / 5" 가 보임, 밝은 사진에서도 흰 글자 읽힘, 120% 글자에서 잘림 없음, ko/en.
 - [ ] **Step 4:** 커밋 `feat: 뷰어에 보낸 사람과 파일 이름을 보여 줌`.
 
 ### Task 9: 뷰어 — 아래로 쓸어서 닫기
@@ -226,7 +226,7 @@
 - [ ] **Step 1:** `ViewerVideo`: `useVideoPlayer(downloadUrl)` + `VideoView`(`nativeControls={false}`, `contentFit="contain"`). 처음 멈춤. 끝나면 0 으로 돌아가 멈춤(`playToEnd` 이벤트). 확대 ScrollView 로 감싸지 않음.
 - [ ] **Step 2:** `VideoControls`: 가운데 큰 ▶/❚❚ 원 버튼(`play`/`pause`, `bg-black/40`, 44pt 이상), 아래 줄 ▶/❚❚ · 진행 막대(Pan 제스처로 끌기, 끄는 동안 `onScrubbingChange(true)`) · `formatDuration(현재) / formatDuration(길이)` (`tabular-nums`). 진행 막대는 `accessibilityRole="adjustable"` + `accessibilityActions` increment/decrement(±5초). 현재 시간은 `timeUpdate` 이벤트(`player.timeUpdateEventInterval = 0.25`).
 - [ ] **Step 3:** 뷰어: 현재 항목이 VIDEO 면 `ViewerVideo`, 아니면 기존 줌 이미지. 옆으로 넘기면 이전 동영상 정지. 컨트롤 표시는 Task 8 의 `visible` 과 함께.
-- [ ] **Step 4:** 시뮬레이터: 재생/일시정지, 막대 끌기 중 닫힘·넘김 없음, 끝까지 재생 후 첫 장면 정지, 넘기면 정지, 쓸어 닫기 동작, VoiceOver 로 막대 조절, 150% 글자에서 시간 표시 잘림 없음.
+- [ ] **Step 4:** 시뮬레이터: 재생/일시정지, 막대 끌기 중 닫힘·넘김 없음, 끝까지 재생 후 첫 장면 정지, 넘기면 정지, 쓸어 닫기 동작, VoiceOver 로 막대 조절, 120% 글자에서 시간 표시 잘림 없음.
 - [ ] **Step 5:** 커밋 `feat: 뷰어에서 동영상을 재생하고 조작할 수 있게 함`.
 
 ### Task 11: 브랜치 마무리 전 UI 리뷰

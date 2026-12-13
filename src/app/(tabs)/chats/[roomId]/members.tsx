@@ -28,6 +28,8 @@ function MemberRow({ member, kickable, onKick }: Readonly<MemberRowProps>) {
   // hooks
   const { t } = useTranslation();
 
+  const colors = useIconColors();
+
   // queries
   const { summary } = useUserSummary(member.userId);
 
@@ -37,39 +39,52 @@ function MemberRow({ member, kickable, onKick }: Readonly<MemberRowProps>) {
   const canKickNow = kickable && !!summary;
 
   return (
-    <Pressable
-      className="min-h-14 flex-row items-center gap-2.5 py-2 active:opacity-60"
-      accessibilityLabel={[name || t('chat.unknownUser'), member.owner && t('chat.owner'), position]
-        .filter(Boolean)
-        .join(', ')}
-      accessibilityActions={canKickNow ? [{ name: 'longpress', label: t('chat.kick', { name }) }] : undefined}
-      onAccessibilityAction={(e) => e.nativeEvent.actionName === 'longpress' && onKick(member, name)}
-      disabled={!canKickNow}
-      onLongPress={() => onKick(member, name)}
-    >
-      <UserAvatar userUniqueId={member.userId} name={name} size={36} />
-      <View className="min-w-0 flex-1">
-        <View className="flex-row items-center gap-1.5">
-          {summary ? (
-            <Text className="text-content dark:text-content-dark shrink text-sm font-semibold" numberOfLines={1}>
-              {name}
-            </Text>
-          ) : (
-            <View className="bg-bubble-in dark:bg-bubble-in-dark h-3 w-20 rounded" />
-          )}
-          {member.owner && (
-            <Text className="bg-accent-muted dark:bg-accent-muted-dark text-content dark:text-content-dark rounded-element px-1.5 py-px text-[11px] font-medium">
-              {t('chat.owner')}
+    <View className="flex-row items-center">
+      <Pressable
+        className="min-h-14 min-w-0 flex-1 flex-row items-center gap-2.5 py-2 active:opacity-60"
+        accessibilityLabel={[name || t('chat.unknownUser'), member.owner && t('chat.owner'), position]
+          .filter(Boolean)
+          .join(', ')}
+        accessibilityActions={canKickNow ? [{ name: 'longpress', label: t('chat.kick', { name }) }] : undefined}
+        onAccessibilityAction={(e) => e.nativeEvent.actionName === 'longpress' && onKick(member, name)}
+        disabled={!canKickNow}
+        onLongPress={() => onKick(member, name)}
+      >
+        <UserAvatar userUniqueId={member.userId} name={name} size={36} />
+        <View className="min-w-0 flex-1">
+          <View className="flex-row items-center gap-1.5">
+            {summary ? (
+              <Text className="text-content dark:text-content-dark shrink text-sm font-semibold" numberOfLines={1}>
+                {name}
+              </Text>
+            ) : (
+              <View className="bg-bubble-in dark:bg-bubble-in-dark h-3 w-20 rounded" />
+            )}
+            {member.owner && (
+              <Text className="bg-accent-muted dark:bg-accent-muted-dark text-content dark:text-content-dark rounded-element px-1.5 py-px text-[11px] font-medium">
+                {t('chat.owner')}
+              </Text>
+            )}
+          </View>
+          {position && (
+            <Text className="text-muted dark:text-muted-dark text-xs" numberOfLines={1}>
+              {position}
             </Text>
           )}
         </View>
-        {position && (
-          <Text className="text-muted dark:text-muted-dark text-xs" numberOfLines={1}>
-            {position}
-          </Text>
-        )}
-      </View>
-    </Pressable>
+      </Pressable>
+      {/* 길게 누르기만으로는 내보내기를 찾을 수 없다: 보이는 버튼을 둔다 */}
+      {canKickNow && (
+        <Pressable
+          className="size-11 items-center justify-center active:opacity-60"
+          accessibilityRole="button"
+          accessibilityLabel={t('chat.kickMenu', { name })}
+          onPress={() => onKick(member, name)}
+        >
+          <Icon name="more" size={20} color={colors.content} />
+        </Pressable>
+      )}
+    </View>
   );
 }
 

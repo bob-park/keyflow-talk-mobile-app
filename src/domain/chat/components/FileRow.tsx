@@ -22,7 +22,7 @@ const BADGE_TEXT: Record<BadgeKind, string> = {
   sheet: 'text-success-text dark:text-success-text-dark',
   archive: 'text-warning-text dark:text-warning-text-dark',
   video: 'text-info-text dark:text-info-text-dark',
-  other: 'text-content-secondary dark:text-content-secondary-dark',
+  other: 'text-content-secondary dark:text-content-dark',
 };
 
 interface FileRowProps {

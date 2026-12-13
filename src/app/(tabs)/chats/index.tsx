@@ -46,7 +46,7 @@ export default function Chats() {
   // Icon 은 색 값을 받는다: --color-content / --color-muted 와 같은 값
   const isDark = colorScheme === 'dark';
   const contentColor = isDark ? '#ffffff' : '#000000';
-  const mutedColor = isDark ? '#9e9e9e' : '#6a6a6a';
+  const mutedColor = isDark ? '#a6a6a6' : '#656565';
   // 검색 결과는 고정됨/대화방으로 나누지 않는다
   const rows = roomListRows(rooms, title === '');
 

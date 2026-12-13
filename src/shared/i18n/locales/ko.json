@@ -9,7 +9,8 @@
   "login": {
     "title": "KeyFlow Talk",
     "submit": "로그인",
-    "loggingIn": "로그인 중"
+    "loggingIn": "로그인 중",
+    "failed": "로그인하지 못했어요. 다시 시도해 주세요."
   },
   "chat": {
     "searchRooms": "대화방 검색",
@@ -105,6 +106,7 @@
     "alreadyMember": "이미 참여 중이에요",
     "invited": "{{name}} 님을 초대했어요.",
     "kick": "{{name}} 내보내기",
+    "kickMenu": "{{name}} 내보내기 메뉴",
     "kickConfirmTitle": "{{name}} 님을 내보낼까요?",
     "kickConfirmBody": "내보낸 사람은 이 대화방에 더 이상 들어올 수 없어요.",
     "kickConfirm": "대화방에서 내보내기",

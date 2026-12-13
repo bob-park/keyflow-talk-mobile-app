@@ -190,7 +190,7 @@ export default function FloatingTabBar({
           {state.routes.map((route, index) => {
             const { options } = descriptors[route.key];
             const focused = state.index === index;
-            const color = focused ? (isDark ? '#f1f1f1' : '#1b1b1b') : isDark ? '#9e9e9e' : '#6a6a6a';
+            const color = focused ? (isDark ? '#f1f1f1' : '#1b1b1b') : isDark ? '#a6a6a6' : '#656565';
 
             return (
               <TouchableOpacity

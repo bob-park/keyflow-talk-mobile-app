@@ -9,7 +9,7 @@ export default function useIconColors() {
 
   return {
     content: isDark ? '#ffffff' : '#000000',
-    muted: isDark ? '#9e9e9e' : '#6a6a6a',
+    muted: isDark ? '#a6a6a6' : '#656565',
     onAccent: isDark ? '#111111' : '#ffffff',
     error: isDark ? '#ff705d' : '#c9303a',
   };

@@ -25,7 +25,7 @@ export default function ProfileCard() {
 
   // Icon 은 색 값을 받는다: --color-muted / --color-error-text 와 같은 값
   const isDark = colorScheme === 'dark';
-  const mutedColor = isDark ? '#9e9e9e' : '#6a6a6a';
+  const mutedColor = isDark ? '#a6a6a6' : '#656565';
   const errorColor = isDark ? '#ffaea7' : '#a81c23';
   // 불러오는 동안은 로그인 정보의 이름으로 먼저 보여 준다
   const name = user?.username ?? userinfo?.name;

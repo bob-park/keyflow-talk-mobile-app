@@ -42,7 +42,7 @@ export default function RoomItem({ view, now, time, onPress, onLongPress }: Read
   const badge = unreadBadge(unread);
   const muted = me?.muted ?? false;
   // Icon 은 색 값을 받는다: --color-muted 와 같은 값
-  const mutedColor = colorScheme === 'dark' ? '#9e9e9e' : '#6a6a6a';
+  const mutedColor = colorScheme === 'dark' ? '#a6a6a6' : '#656565';
 
   const label = [title, muted && t('chat.muted'), badge && t('chat.unread', { n: badge }), when, preview]
     .filter(Boolean)
@@ -73,7 +73,11 @@ export default function RoomItem({ view, now, time, onPress, onLongPress }: Read
           </Text>
           {badge && (
             <View
-              className={cx('bg-accent dark:bg-accent-dark min-h-4 min-w-4 rounded-full px-1.5', muted && 'opacity-45')}
+              className={cx(
+                'min-h-4 min-w-4 rounded-full px-1.5',
+                // 알림을 끈 방은 흐리게 하지 않고 회색으로: 흐리게 하면 숫자가 대비 4.5:1 을 넘지 못했다
+                muted ? 'bg-muted dark:bg-muted-dark' : 'bg-accent dark:bg-accent-dark',
+              )}
             >
               <Text className="text-on-accent dark:text-on-accent-dark text-center text-[10px] leading-4 font-semibold">
                 {badge}

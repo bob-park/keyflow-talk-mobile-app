@@ -1,6 +1,6 @@
 import { useContext, useEffect, useState } from 'react';
 
-import { ActivityIndicator, Text, TouchableOpacity, View } from 'react-native';
+import { AccessibilityInfo, ActivityIndicator, Text, TouchableOpacity, View } from 'react-native';
 
 import { exchangeCodeAsync, useAuthRequest } from 'expo-auth-session';
 import Constants from 'expo-constants';
@@ -26,6 +26,7 @@ export default function LoginPage() {
 
   // state
   const [isLoggingIn, setIsLoggingIn] = useState<boolean>(false);
+  const [loginFailed, setLoginFailed] = useState<boolean>(false);
 
   // hooks
   const { t } = useTranslation();
@@ -70,6 +71,9 @@ export default function LoginPage() {
           console.error(err);
           // 버튼을 다시 쓸 수 있게 한다: 그대로 두면 "로그인 중" 에 멈춰 앱을 껐다 켜야 했다
           setIsLoggingIn(false);
+          setLoginFailed(true);
+          // iOS 는 accessibilityLiveRegion 을 읽지 않는다
+          AccessibilityInfo.announceForAccessibility(t('login.failed'));
         });
     }
   }, [response]);
@@ -91,6 +95,7 @@ export default function LoginPage() {
           })}
           disabled={isLoggingIn}
           onPress={() => {
+            setLoginFailed(false);
             // 비공개(ephemeral) 세션: iOS 의 "로그인하려고 합니다" 확인 창이 뜨지 않고,
             // 브라우저에 로그인 쿠키를 남기지 않아 로그아웃 후에는 항상 다시 인증한다.
             promptAsync({ preferEphemeralSession: true });
@@ -110,6 +115,14 @@ export default function LoginPage() {
             {isLoggingIn ? t('login.loggingIn') : t('login.submit')}
           </Text>
         </TouchableOpacity>
+        {loginFailed && (
+          <Text
+            className="text-error-text dark:text-error-text-dark mt-3 text-center text-sm"
+            accessibilityLiveRegion="polite"
+          >
+            {t('login.failed')}
+          </Text>
+        )}
       </View>
     </View>
   );

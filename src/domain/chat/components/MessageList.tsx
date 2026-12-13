@@ -139,8 +139,8 @@ export default function MessageList({ roomId, onActions }: Readonly<MessageListP
   };
 
   const handleStartReached = () => {
-    // 실패한 페이지는 맨 위에 머무는 동안 다시 부르지 않는다
-    if (hasMore && !isLoadingMore && !error) loadMore().catch(() => undefined);
+    // 맨 위에 다시 들어올 때만 불린다: 실패한 페이지는 아래로 갔다 오면 다시 부른다. `error` 는 데이터가 있으면 안 지워져 막지 않는다
+    if (hasMore && !isLoadingMore) loadMore().catch(() => undefined);
   };
 
   // shortcut: 불러온 메시지 안에서만 원본을 찾는다; 데스크톱처럼 이전 페이지를 더 불러 찾으려면 그때 추가한다

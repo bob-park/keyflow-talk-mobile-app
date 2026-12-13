@@ -91,3 +91,9 @@ void test('messageRows puts the read marker above its group and keys groups by c
     ['divider:day:2026-11-09', 'group:1', 'marker:marker', 'group:c2'],
   );
 });
+
+void test('messageRows keeps a group key when an older page adds messages to its start', () => {
+  const newer = [msg('2', 'a', '2026-11-09T10:01:00'), msg('3', 'a', '2026-11-09T10:02:00')];
+  const key = (msgs: ChatMessage[]) => messageRows(groupMessages(msgs, 'me')).find((r) => r.kind === 'group')?.key;
+  assert.equal(key([msg('1', 'a', '2026-11-09T10:00:00'), ...newer]), key(newer));
+});

@@ -72,8 +72,10 @@ export type MessageRow =
 export function messageRows(blocks: MessageBlock[]): MessageRow[] {
   return blocks.flatMap((b): MessageRow[] => {
     if (b.kind === 'divider') return [{ kind: 'divider', key: `day:${b.day}`, date: b.date }];
-    const first = b.messages[0];
-    const row: MessageRow = { kind: 'group', key: first ? messageKey(first) : '', group: b };
+    // Keyed by the newest message: an older page only adds to a group's start, and FlashList keeps the view in place
+    // by finding the top row's key again after the page lands.
+    const last = b.messages[b.messages.length - 1];
+    const row: MessageRow = { kind: 'group', key: last ? messageKey(last) : '', group: b };
     return b.markerBefore ? [{ kind: 'marker', key: 'marker' }, row] : [row];
   });
 }

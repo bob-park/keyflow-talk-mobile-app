@@ -1,8 +1,6 @@
 import { useRef, useState } from 'react';
 
-import { Alert, Modal, Platform, Pressable, Text, View } from 'react-native';
-import { useReducedMotion } from 'react-native-reanimated';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Alert, Platform, Pressable, Text } from 'react-native';
 
 import * as DocumentPicker from 'expo-document-picker';
 import { File } from 'expo-file-system';
@@ -11,6 +9,7 @@ import * as ImagePicker from 'expo-image-picker';
 import type { LocalFile } from '@/domain/chat/apis/chat.dto';
 import Icon from '@/shared/components/icons/Icon';
 import type { IconName } from '@/shared/components/icons/Icon';
+import BottomSheet from '@/shared/components/sheet/BottomSheet';
 import useIconColors from '@/shared/hooks/useIconColors';
 import { MAX_FILE_COUNT, baseName, isTooLarge } from '@/utils/attachments';
 
@@ -75,10 +74,8 @@ export default function AttachmentPicker({ onPick }: Readonly<{ onPick: (files: 
   const [open, setOpen] = useState<boolean>(false);
 
   // hooks
-  const reduceMotion = useReducedMotion();
   const { t } = useTranslation();
   const colors = useIconColors();
-  const insets = useSafeAreaInsets();
 
   // handle
   const handlePick = async (source: Source) => {
@@ -134,35 +131,21 @@ export default function AttachmentPicker({ onPick }: Readonly<{ onPick: (files: 
       >
         <Icon name="paperclip" size={18} color={colors.muted} />
       </Pressable>
-      <Modal
+      <BottomSheet
         visible={open}
-        transparent
-        animationType={reduceMotion ? 'none' : 'slide'}
-        onRequestClose={() => setOpen(false)}
+        onClose={() => setOpen(false)}
         onDismiss={() => {
           const source = chosenRef.current;
           chosenRef.current = undefined;
           if (source) handlePick(source).catch(() => undefined);
         }}
+        accessibilityLabel={t('chat.attach')}
       >
-        <Pressable
-          className="flex-1 bg-black/30"
-          accessibilityRole="button"
-          accessibilityLabel={t('chat.cancel')}
-          onPress={() => setOpen(false)}
-        />
-        <View
-          className="bg-surface dark:bg-surface-dark rounded-t-container pt-2"
-          style={{ paddingBottom: Math.max(insets.bottom, 12) }}
-          accessibilityRole="menu"
-          accessibilityLabel={t('chat.attach')}
-        >
-          <Text className="text-muted dark:text-muted-dark px-5 py-3 text-sm font-semibold">{t('chat.attach')}</Text>
-          {item('image', t('chat.photoLibrary'), 'library')}
-          {item('camera', t('chat.camera'), 'camera')}
-          {item('file', t('chat.files'), 'files')}
-        </View>
-      </Modal>
+        <Text className="text-muted dark:text-muted-dark px-5 py-3 text-sm font-semibold">{t('chat.attach')}</Text>
+        {item('image', t('chat.photoLibrary'), 'library')}
+        {item('camera', t('chat.camera'), 'camera')}
+        {item('file', t('chat.files'), 'files')}
+      </BottomSheet>
     </>
   );
 }

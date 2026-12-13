@@ -1,6 +1,6 @@
-import { Alert, Modal, Pressable, Text, View } from 'react-native';
-import { useReducedMotion } from 'react-native-reanimated';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useState } from 'react';
+
+import { Alert, Pressable, Text } from 'react-native';
 
 import * as Clipboard from 'expo-clipboard';
 
@@ -8,6 +8,7 @@ import type { ChatMessage } from '@/domain/chat/apis/chat.dto';
 import { useDeleteMessage } from '@/domain/chat/queries/messages';
 import Icon from '@/shared/components/icons/Icon';
 import type { IconName } from '@/shared/components/icons/Icon';
+import BottomSheet from '@/shared/components/sheet/BottomSheet';
 import useIconColors from '@/shared/hooks/useIconColors';
 import { useStore } from '@/shared/store/rootStore';
 import { canDelete, canEdit } from '@/utils/messages';
@@ -23,15 +24,17 @@ interface MessageActionsSheetProps {
 
 /** 메시지를 길게 누르면 아래에서 올라오는 메뉴: 답장, 복사, 수정, 삭제 (데스크톱의 마우스 오버 툴바 대신) */
 export default function MessageActionsSheet({ message, mine, onClose }: Readonly<MessageActionsSheetProps>) {
+  // state
+  // 닫히는 애니메이션이 끝난 뒤에 부모의 `onClose` 가 시트를 내린다
+  const [open, setOpen] = useState<boolean>(true);
+
   // store
   const setReply = useStore((s) => s.setReply);
   const setEditing = useStore((s) => s.setEditing);
 
   // hooks
-  const reduceMotion = useReducedMotion();
   const { t } = useTranslation();
   const colors = useIconColors();
-  const insets = useSafeAreaInsets();
 
   // queries
   const { remove } = useDeleteMessage(message.roomId);
@@ -39,19 +42,21 @@ export default function MessageActionsSheet({ message, mine, onClose }: Readonly
   const copyable = !message.deleted && !message.pending && !message.failed && message.type === 'TEXT';
 
   // handle
+  const close = () => setOpen(false);
+
   const handleReply = () => {
     setReply(message.roomId, replyToOf(message));
-    onClose();
+    close();
   };
 
   const handleCopy = () => {
     Clipboard.setStringAsync(message.contents ?? '').catch(() => Alert.alert(t('chat.copyFailed')));
-    onClose();
+    close();
   };
 
   const handleEdit = () => {
     setEditing(message.id);
-    onClose();
+    close();
   };
 
   const handleDelete = () => {
@@ -60,17 +65,17 @@ export default function MessageActionsSheet({ message, mine, onClose }: Readonly
       t('chat.deleteConfirmTitle'),
       t('chat.deleteConfirmBody'),
       [
-        { text: t('chat.cancel'), style: 'cancel', onPress: onClose },
+        { text: t('chat.cancel'), style: 'cancel', onPress: close },
         {
           text: t('chat.deleteConfirm'),
           style: 'destructive',
           onPress: () => {
             remove(message);
-            onClose();
+            close();
           },
         },
       ],
-      { onDismiss: onClose },
+      { onDismiss: close },
     );
   };
 
@@ -92,24 +97,11 @@ export default function MessageActionsSheet({ message, mine, onClose }: Readonly
   );
 
   return (
-    <Modal visible transparent animationType={reduceMotion ? 'none' : 'slide'} onRequestClose={onClose}>
-      <Pressable
-        className="flex-1 bg-black/30"
-        accessibilityRole="button"
-        accessibilityLabel={t('chat.cancel')}
-        onPress={onClose}
-      />
-      <View
-        className="bg-surface dark:bg-surface-dark rounded-t-container pt-2"
-        style={{ paddingBottom: Math.max(insets.bottom, 12) }}
-        accessibilityRole="menu"
-        accessibilityLabel={t('chat.messageActions')}
-      >
-        {canReply(message) && item('reply', t('chat.reply'), handleReply)}
-        {copyable && item('copy', t('chat.copy'), handleCopy)}
-        {canEdit(message, mine) && item('edit', t('chat.edit'), handleEdit)}
-        {canDelete(message, mine) && item('trash', t('chat.delete'), handleDelete, true)}
-      </View>
-    </Modal>
+    <BottomSheet visible={open} onClose={close} onHidden={onClose} accessibilityLabel={t('chat.messageActions')}>
+      {canReply(message) && item('reply', t('chat.reply'), handleReply)}
+      {copyable && item('copy', t('chat.copy'), handleCopy)}
+      {canEdit(message, mine) && item('edit', t('chat.edit'), handleEdit)}
+      {canDelete(message, mine) && item('trash', t('chat.delete'), handleDelete, true)}
+    </BottomSheet>
   );
 }

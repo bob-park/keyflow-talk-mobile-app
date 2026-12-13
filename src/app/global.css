@@ -60,6 +60,9 @@
   --color-slash-dark: #525252;
   --color-muted: #656565;
   --color-muted-dark: #a6a6a6;
+  /* 모달 뒤를 덮는 scrim */
+  --color-overlay: #00000080;
+  --color-overlay-dark: #000000cc;
 
   --radius-inner: 8px;
   --radius-element: 12px;

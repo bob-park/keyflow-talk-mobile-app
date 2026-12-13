@@ -1,12 +1,13 @@
-import { Alert, Modal, Pressable, Text, View } from 'react-native';
-import { useReducedMotion } from 'react-native-reanimated';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useState } from 'react';
+
+import { Alert, Pressable, Text } from 'react-native';
 
 import { useToggleMute } from '@/domain/chat/queries/members';
 import { useSetRoomPinned } from '@/domain/chat/queries/pins';
 import { useDeleteRoom, useLeaveRoom } from '@/domain/chat/queries/rooms';
 import Icon from '@/shared/components/icons/Icon';
 import type { IconName } from '@/shared/components/icons/Icon';
+import BottomSheet from '@/shared/components/sheet/BottomSheet';
 import type { RoomView } from '@/utils/rooms';
 
 import cx from 'classnames';
@@ -22,11 +23,13 @@ interface RoomActionsSheetProps {
 
 /** 방을 길게 누르면 아래에서 올라오는 메뉴: 고정, 알림 끄기/켜기, 나가기(방장은 삭제) */
 export default function RoomActionsSheet({ view, onClose, onGone }: Readonly<RoomActionsSheetProps>) {
+  // state
+  // 닫히는 애니메이션이 끝난 뒤에 부모의 `onClose` 가 시트를 내린다
+  const [open, setOpen] = useState<boolean>(true);
+
   // hooks
-  const reduceMotion = useReducedMotion();
   const { t } = useTranslation();
   const { colorScheme } = useColorScheme();
-  const insets = useSafeAreaInsets();
   const setRoomPinned = useSetRoomPinned();
 
   // queries
@@ -41,14 +44,16 @@ export default function RoomActionsSheet({ view, onClose, onGone }: Readonly<Roo
   const errorColor = isDark ? '#ff705d' : '#c9303a';
 
   // handle
+  const close = () => setOpen(false);
+
   const handlePin = () => {
     setRoomPinned(room.id, !pinned);
-    onClose();
+    close();
   };
 
   const handleMute = () => {
     if (me) toggleMute(me);
-    onClose();
+    close();
   };
 
   // 시트를 먼저 닫으면 iOS 에서 시트와 함께 확인 창이 사라진다: 답한 뒤에 닫는다
@@ -57,18 +62,18 @@ export default function RoomActionsSheet({ view, onClose, onGone }: Readonly<Roo
       title,
       body,
       [
-        { text: t('chat.cancel'), style: 'cancel', onPress: onClose },
+        { text: t('chat.cancel'), style: 'cancel', onPress: close },
         {
           text: confirmLabel,
           style: 'destructive',
           onPress: () => {
             onConfirm();
-            onClose();
+            close();
             onGone?.();
           },
         },
       ],
-      { onDismiss: onClose },
+      { onDismiss: close },
     );
 
   const handleLeave = () => {
@@ -104,29 +109,16 @@ export default function RoomActionsSheet({ view, onClose, onGone }: Readonly<Roo
   );
 
   return (
-    <Modal visible transparent animationType={reduceMotion ? 'none' : 'slide'} onRequestClose={onClose}>
-      <Pressable
-        className="flex-1 bg-black/30"
-        accessibilityRole="button"
-        accessibilityLabel={t('chat.cancel')}
-        onPress={onClose}
-      />
-      <View
-        className="bg-surface dark:bg-surface-dark rounded-t-container pt-2"
-        style={{ paddingBottom: Math.max(insets.bottom, 12) }}
-        accessibilityRole="menu"
-        accessibilityLabel={t('chat.roomActions')}
-      >
-        <Text className="text-muted dark:text-muted-dark px-5 py-3 text-sm font-semibold" numberOfLines={1}>
-          {view.title}
-        </Text>
-        {item('pin', pinned ? t('chat.unpin') : t('chat.pin'), handlePin)}
-        {/* 바꾸는 중엔 `me.muted` 가 아직 옛 값이라 다시 누르면 아무 일도 없다: 끝날 때까지 막는다 */}
-        {me && item('bellOff', me.muted ? t('chat.unmute') : t('chat.mute'), handleMute, false, muting)}
-        {/* 서버가 방장의 나가기를 막는다(400 OWNER_CANNOT_LEAVE) */}
-        {me && !me.owner && item('logout', t('chat.leave'), handleLeave, true)}
-        {me?.owner && item('trash', t('chat.deleteRoom'), handleDelete, true)}
-      </View>
-    </Modal>
+    <BottomSheet visible={open} onClose={close} onHidden={onClose} accessibilityLabel={t('chat.roomActions')}>
+      <Text className="text-muted dark:text-muted-dark px-5 py-3 text-sm font-semibold" numberOfLines={1}>
+        {view.title}
+      </Text>
+      {item('pin', pinned ? t('chat.unpin') : t('chat.pin'), handlePin)}
+      {/* 바꾸는 중엔 `me.muted` 가 아직 옛 값이라 다시 누르면 아무 일도 없다: 끝날 때까지 막는다 */}
+      {me && item('bellOff', me.muted ? t('chat.unmute') : t('chat.mute'), handleMute, false, muting)}
+      {/* 서버가 방장의 나가기를 막는다(400 OWNER_CANNOT_LEAVE) */}
+      {me && !me.owner && item('logout', t('chat.leave'), handleLeave, true)}
+      {me?.owner && item('trash', t('chat.deleteRoom'), handleDelete, true)}
+    </BottomSheet>
   );
 }

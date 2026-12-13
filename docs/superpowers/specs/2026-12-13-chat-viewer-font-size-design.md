@@ -146,3 +146,21 @@
 - 채팅방 목록: 안 읽은 수 배지 숫자, 마지막 메시지 시각, 마지막 메시지 내용도 글자 크기를 따른다. 줄 위아래 여백 `py-2` → `py-3`.
 - 이전 메시지 불러오기: 느린 네트워크에서 맨 위에 멈춘 채 페이지가 붙으면 화면이 한 번 튀는 것은 받아들였다 (불러오기 자체는 계속됨).
 - 전송 버튼 두 번 문제: 앱 재시작 후 재현되지 않아 코드 변경 없이 닫음.
+
+## 추가: 링크 미리보기 (구현 중 사용자 요청)
+
+**의도:** 데스크톱 앱처럼 링크가 든 메시지 아래에 링크된 페이지의 미리보기 카드를 보여 준다.
+
+**접근:** 사실상 한 가지다. 서버에는 미리보기 API 가 없으므로 데스크톱(`src-tauri/src/domain/chat/link_preview.rs`)처럼 앱이 페이지를 직접 받아 `<head>` 를 읽는다. 모바일 JS 의 `fetch` 는 CORS 제약이 없어 그대로 옮길 수 있다. (서버에 미리보기 API 를 만드는 방법은 이 앱 범위 밖이라 뺐다.)
+
+**이미 있는 것:** 보낼 때 `metadata.link` 를 채우는 `withLink`, 카드용 `previewLink` · `hostOf` · `siteInitial` (`src/utils/links.ts`).
+
+**설계**
+- 미리보기 읽기 (`src/utils/linkPreview.ts`, 순수 함수 + 테스트): 데스크톱 `parse_preview` 를 옮긴다. `og:title` → `twitter:title` → `<title>`, `og:description` → `twitter:description` → `description`, `og:image` → `twitter:image` (페이지 주소 기준 상대경로 해석, http/https 만), `og:site_name` 없으면 host. 제목 200자 · 설명 300자로 자르고 공백 정리, HTML 엔티티 해석. 제목이 없으면 미리보기 없음.
+- 받아오기 (API 함수): http/https 만, 5초 제한, 로그인 토큰 · 쿠키 없이 (공유 `api` 를 쓰지 않는다), `text/html` 만, 앞 512KB 만 읽는다. 어떤 실패든 "미리보기 없음"(`null`)이지 오류가 아니다.
+- 조회 훅: React Query `['chat', 'linkPreview', url]`, `staleTime/gcTime: Infinity`, `retry: false` — 앱이 켜져 있는 동안 링크마다 한 번만 묻는다. 디스크에 저장하지 않는다.
+- 카드 (`LinkPreviewCard`, 사용자가 시안 **A** 선택 — 데스크톱과 같은 큰 카드): 말풍선 아래, 내 메시지는 오른쪽 정렬. 위 이미지 칸, 아래 제목 1줄 · 설명 3줄 · 사이트 이름. 불러오는 중 · 이미지 없음(사이트 첫 글자) · 미리보기 없음(host + URL) 모두 같은 크기라 목록이 움직이지 않는다. 누르면 말풍선 안 링크와 같은 방식으로 연다. 대상은 삭제되지 않은 TEXT 메시지의 `previewLink(...)`.
+- 접근성: 카드 전체가 하나의 링크(`accessibilityRole="link"`), 라벨 "링크 열기: {제목} ({사이트})". 글자는 `text-*` 클래스(앱 글자 크기를 따른다). Astryx 토큰만, `shadow-*`/`translate-*` 등 변수 범위를 만드는 클래스 금지.
+- 문구: `chat.linkPreview` ko "링크 열기: {{title}} ({{site}})" / en "Open link: {{title}} ({{site}})", `chat.linkPreviewLoading` ko "미리보기 불러오는 중…" / en "Loading preview…".
+
+**알아 둘 점:** 메시지를 보는 사람의 기기가 링크된 사이트에 직접 접속한다(데스크톱과 같음). 사이트는 보는 사람의 IP 를 알 수 있다.

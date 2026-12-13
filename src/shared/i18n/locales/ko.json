@@ -86,7 +86,7 @@
     "uploading": "올리는 중",
     "uploadingFile": "{{name}} 올리는 중",
     "downloading": "받는 중",
-    "progressAmounts": "{{percent}}% · {{done}} / {{total}}",
+    "progressAmounts": "{{percent}}%\u00a0· {{done}}\u00a0/\u00a0{{total}}",
     "download": "{{name}} 받기",
     "cancelDownload": "{{name}} 받기 취소",
     "downloadingFile": "{{name}} 받는 중",

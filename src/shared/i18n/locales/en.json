@@ -90,7 +90,7 @@
     "uploading": "Uploading",
     "uploadingFile": "Uploading {{name}}",
     "downloading": "Downloading",
-    "progressAmounts": "{{percent}}% · {{done}} / {{total}}",
+    "progressAmounts": "{{percent}}%\u00a0· {{done}}\u00a0/\u00a0{{total}}",
     "download": "Download {{name}}",
     "cancelDownload": "Cancel downloading {{name}}",
     "downloadingFile": "Downloading {{name}}",

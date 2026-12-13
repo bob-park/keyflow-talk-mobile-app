@@ -1,7 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 
 import { Pressable, Text, View } from 'react-native';
-import type { LayoutChangeEvent } from 'react-native';
 import Animated, {
   Easing,
   cancelAnimation,
@@ -85,55 +84,6 @@ function ProgressBar({ label, percent }: Readonly<{ label: string; percent: numb
 // Content color while it moves, as the desktop's: the line that changes is the one to read.
 const STATUS = 'text-content dark:text-content-dark text-xs';
 
-/**
- * "verb 45% · 1.2 MB / 3.0 MB" on one line when it fits; otherwise the numbers alone, as on the desktop: the verb is
- * measured off-screen and left out whole rather than cut mid-letter.
- */
-function AmountsLine({ verb, amounts }: Readonly<{ verb: string; amounts: string }>) {
-  // state
-  const [widths, setWidths] = useState({ line: 0, verb: 0, amounts: 0 });
-
-  // handle
-  const measure = (key: keyof typeof widths) => (e: LayoutChangeEvent) => {
-    const w = e.nativeEvent.layout.width;
-    setWidths((prev) => (prev[key] === w ? prev : { ...prev, [key]: w }));
-  };
-  const word = `${verb}\u00a0`;
-
-  return (
-    <View className="flex-row" onLayout={measure('line')}>
-      <Text
-        accessibilityElementsHidden
-        importantForAccessibility="no"
-        className={cx(STATUS, 'absolute opacity-0')}
-        numberOfLines={1}
-        onLayout={measure('verb')}
-      >
-        {word}
-      </Text>
-      {/* 숫자도 보이지 않는 복사본으로 잰다: 보이는 숫자는 shrink 라 동사를 보이면 줄어들어, 그 폭으로 정하면 매 틱 결정이 뒤집힌다 */}
-      <Text
-        accessibilityElementsHidden
-        importantForAccessibility="no"
-        className={cx(STATUS, 'absolute tabular-nums opacity-0')}
-        numberOfLines={1}
-        onLayout={measure('amounts')}
-      >
-        {amounts}
-      </Text>
-      {widths.verb + widths.amounts <= widths.line && (
-        <Text className={STATUS} numberOfLines={1}>
-          {word}
-        </Text>
-      )}
-      {/* 한 줄: 좁으면 "·" · "/" 앞뒤에서 줄이 꺾여 카드가 커졌다. 넘치면 데스크톱처럼 말줄임 */}
-      <Text className={cx(STATUS, 'shrink tabular-nums')} numberOfLines={1}>
-        {amounts}
-      </Text>
-    </View>
-  );
-}
-
 interface FileRowProps {
   attachment: Attachment;
   /** The sender's progress while it uploads. */
@@ -213,12 +163,19 @@ export default function FileRow({
           >
             {name}
           </Text>
-          {amounts ? (
-            <AmountsLine verb={verb} amounts={t('chat.progressAmounts', amounts)} />
+          {/* 진행 중엔 동사와 숫자를 각 줄에: 한 줄에 맞추려 폭을 재면 숫자가 바뀔 때마다 깜빡였다. 그동안만 카드가 한 줄 높아진다 */}
+          {moving ? (
+            <>
+              <Text className={STATUS} numberOfLines={1}>
+                {uploading && !amounts ? `${verb}…` : verb}
+              </Text>
+              {amounts && (
+                // 줄바꿈은 "·" 뒤에서만(나머지 공백은 줄바꿈 없는 공백): 큰 글자에선 "45%" / "1.2 MB / 3.0 MB" 두 줄
+                <Text className={cx(STATUS, 'tabular-nums')}>{t('chat.progressAmounts', amounts)}</Text>
+              )}
+            </>
           ) : (
-            <Text className={cx(moving ? STATUS : 'text-muted dark:text-muted-dark text-xs', 'tabular-nums')}>
-              {moving ? (uploading ? `${verb}…` : verb) : formatBytes(a.fileSize)}
-            </Text>
+            <Text className="text-muted dark:text-muted-dark text-xs tabular-nums">{formatBytes(a.fileSize)}</Text>
           )}
         </View>
         {moving && (

@@ -33,6 +33,8 @@ import { useTranslation } from 'react-i18next';
 const NOW_TICK_MS = 60_000;
 // 맨 아래에서 이만큼 안이면 맨 아래로 본다(읽음 처리, 새 메시지 따라가기)
 const NEAR_BOTTOM_PX = 48;
+// 화면 높이의 이 비율만큼 맨 위에 가까우면 이전 페이지를 부른다(FlashList 기본값과 같다)
+const START_THRESHOLD = 0.2;
 
 interface MessageListProps {
   roomId: string;
@@ -47,6 +49,8 @@ export default function MessageList({ roomId, onActions }: Readonly<MessageListP
   // ref
   const listRef = useRef<FlashListRef<MessageRow>>(null);
   const newestIdRef = useRef<string | undefined>(undefined);
+  // 이전 페이지가 붙은 뒤 아직 맨 위 근처를 벗어나지 않았다
+  const landedAtStartRef = useRef<boolean>(false);
 
   // state
   const [now, setNow] = useState<Date>(() => new Date());
@@ -118,6 +122,12 @@ export default function MessageList({ roomId, onActions }: Readonly<MessageListP
     if (atBottom) setSeenId(newest?.id ?? null);
   }, [atBottom, newest?.id]);
 
+  // 맨 위에 멈춘 채 같은 날 이전 페이지가 붙으면 FlashList 가 날짜 줄을 붙잡아 위치를 못 옮기고 onStartReached 도 다시 안
+  // 부른다: 그때는 다음 스크롤에서 직접 부른다
+  useEffect(() => {
+    if (pages.length > 1) landedAtStartRef.current = true;
+  }, [pages.length]);
+
   // 내가 보내면 맨 아래로 가고 "여기까지 읽었습니다" 선을 지운다
   useEffect(() => {
     if (newest && newest.id !== newestIdRef.current && newestIdRef.current !== undefined && newest.senderId === myId) {
@@ -128,19 +138,25 @@ export default function MessageList({ roomId, onActions }: Readonly<MessageListP
   }, [newest, myId]);
 
   // handle
+  const handleStartReached = () => {
+    // 맨 위에 다시 들어올 때만 불린다: 실패한 페이지는 아래로 갔다 오면 다시 부른다. `error` 는 데이터가 있으면 안 지워져 막지 않는다
+    if (hasMore && !isLoadingMore) loadMore().catch(() => undefined);
+  };
+
   const handleScroll = ({ nativeEvent }: NativeSyntheticEvent<NativeScrollEvent>) => {
     const { contentOffset, contentSize, layoutMeasurement } = nativeEvent;
     setAtBottom(contentSize.height - layoutMeasurement.height - contentOffset.y < NEAR_BOTTOM_PX);
+    if (contentOffset.y > START_THRESHOLD * layoutMeasurement.height) {
+      landedAtStartRef.current = false;
+    } else if (landedAtStartRef.current) {
+      landedAtStartRef.current = false;
+      handleStartReached();
+    }
   };
 
   // 입력 중 줄이 생기거나 커지면 맨 아래를 보던 때만 끝까지 내린다: 이전 메시지를 읽는 중이면 그대로 둔다
   const handleTypingShown = () => {
     if (atBottom) listRef.current?.scrollToEnd({ animated: !reduceMotion });
-  };
-
-  const handleStartReached = () => {
-    // 맨 위에 다시 들어올 때만 불린다: 실패한 페이지는 아래로 갔다 오면 다시 부른다. `error` 는 데이터가 있으면 안 지워져 막지 않는다
-    if (hasMore && !isLoadingMore) loadMore().catch(() => undefined);
   };
 
   // shortcut: 불러온 메시지 안에서만 원본을 찾는다; 데스크톱처럼 이전 페이지를 더 불러 찾으려면 그때 추가한다
@@ -226,6 +242,7 @@ export default function MessageList({ roomId, onActions }: Readonly<MessageListP
       scrollEventThrottle={100}
       onScroll={handleScroll}
       onStartReached={handleStartReached}
+      onStartReachedThreshold={START_THRESHOLD}
       ListHeaderComponent={isLoadingMore ? <ActivityIndicator className="my-2" /> : null}
       ListEmptyComponent={
         <Text className="text-muted dark:text-muted-dark p-6 text-center text-sm">{t('chat.noMessages')}</Text>

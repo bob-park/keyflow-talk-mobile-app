@@ -5,6 +5,7 @@ import ReanimatedSwipeable from 'react-native-gesture-handler/ReanimatedSwipeabl
 import type { SwipeableMethods } from 'react-native-gesture-handler/ReanimatedSwipeable';
 
 import useRoomActions from '@/domain/chat/components/useRoomActions';
+import AvatarStack from '@/domain/users/components/AvatarStack';
 import UserAvatar from '@/shared/components/avatar/UserAvatar';
 import Icon from '@/shared/components/icons/Icon';
 import type { IconName } from '@/shared/components/icons/Icon';
@@ -43,9 +44,9 @@ export default function RoomItem({ view, now, time, onPress, onLongPress, onSwip
   });
 
   const { room, title, me, members, last, unread } = view;
-  const others = members.filter((m) => m.userId !== me?.userId && m.leftAt === null);
-  // 1:1 방만 상대 사진을 쓴다. 여럿이 있는 방은 방 이름 첫 글자
-  const partnerId = others.length === 1 ? others[0]?.userId : undefined;
+  const others = members.filter((m) => m.userId !== me?.userId && m.leftAt === null).map((m) => m.userId);
+  // 혼자 남은 방은 내 아바타. 멤버를 아직 못 불러왔으면 방 이름 첫 글자로 두어 줄이 바뀌며 튀지 않게 한다
+  const avatarIds = others.length > 0 ? others : me ? [me.userId] : [];
 
   const lastDate = last ? parseServerDate(last.createdDate) : null;
   const preview = !last
@@ -140,7 +141,11 @@ export default function RoomItem({ view, now, time, onPress, onLongPress, onSwip
         onPress={() => onPress(view)}
         onLongPress={() => onLongPress(view)}
       >
-        <UserAvatar userUniqueId={partnerId} name={title} size={38} />
+        {members.length > 0 && avatarIds.length > 0 ? (
+          <AvatarStack userIds={avatarIds} />
+        ) : (
+          <UserAvatar name={title} size={38} />
+        )}
         <View className="min-w-0 flex-1">
           <View className="flex-row items-center gap-1.5">
             <Text className="text-content dark:text-content-dark shrink text-sm font-semibold" numberOfLines={1}>

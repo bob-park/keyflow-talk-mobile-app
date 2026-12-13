@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import { ActivityIndicator, Pressable, Text, View, useColorScheme } from 'react-native';
+import { ActivityIndicator, Pressable, Text, View, useColorScheme, useWindowDimensions } from 'react-native';
 
 import { Image } from 'expo-image';
 
@@ -31,7 +31,8 @@ export default function LinkPreviewCard({
   // hooks
   const { t } = useTranslation();
   const isDark = useColorScheme() === 'dark';
-  const fontScale = useFontScale();
+  // 앱 글자 크기 설정과 OS 글자 크기(Text 의 allowFontScaling)가 함께 글자를 키운다
+  const fontScale = useFontScale() * useWindowDimensions().fontScale;
 
   // queries
   const { preview, isLoading } = useLinkPreview(url);

@@ -55,3 +55,23 @@ void test('trims to 200/300 chars, drops non-http images', () => {
   assert.equal(p?.description?.length, 300);
   assert.equal(p?.imageUrl, null);
 });
+
+void test('non-ASCII title text does not shift the closing tag', () => {
+  assert.equal(parsePreview('<title>İstanbul guide</title>', 'https://a.com/')?.title, 'İstanbul guide');
+});
+
+void test('Object.prototype names are not entities', () => {
+  const p = parsePreview('<meta property="og:title" content="a &toString; b &valueOf; c">', 'https://a.com/');
+  assert.equal(p?.title, 'a &toString; b &valueOf; c');
+});
+
+void test('a quoted > does not end the tag; the first value of a key wins', () => {
+  assert.equal(parsePreview('<meta content="a > b" property="og:title">', 'https://a.com/')?.title, 'a > b');
+  assert.equal(
+    parsePreview(
+      '<meta property="og:title" content="first"><meta property="og:title" content="second">',
+      'https://a.com/',
+    )?.title,
+    'first',
+  );
+});

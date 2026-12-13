@@ -17,7 +17,7 @@ const NAMED: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', a
 /** Named entities above and numeric ones; anything else stays as written. */
 function decodeEntities(s: string): string {
   return s.replace(/&([^;&]{0,8});/g, (whole, name: string) => {
-    if (name in NAMED) return NAMED[name];
+    if (Object.hasOwn(NAMED, name)) return NAMED[name];
     const num = /^#x([0-9a-f]+)$/i.exec(name)?.[1] ?? /^#(\d+)$/.exec(name)?.[1];
     if (num === undefined) return whole;
     const code = parseInt(num, name[1] === 'x' || name[1] === 'X' ? 16 : 10);
@@ -98,7 +98,7 @@ export function parsePreview(html: string, finalUrl: string): LinkPreview | null
       rest = after.slice(end);
     } else if (lower === 'title' && titleTag === null) {
       const body = after.slice(tagEnd(after) + 1);
-      const close = body.toLowerCase().indexOf('</title');
+      const close = body.search(/<\/title/i);
       titleTag = close < 0 ? body : body.slice(0, close);
       rest = close < 0 ? '' : body.slice(close);
     } else if (lower === 'body') {

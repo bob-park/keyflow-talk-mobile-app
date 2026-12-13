@@ -37,6 +37,8 @@ export default function ViewerVideo({
   // state
   // 서명 URL 은 조회마다 바뀌지만 재생 중엔 처음 URL 을 계속 쓴다: 바꾸면 처음부터 다시 불러온다. 만료로 실패하면 새 URL 로 이어 간다.
   const [source, setSource] = useState<string | null>(attachment.downloadUrl ?? null);
+  // timeUpdate 는 멈춰 있으면 안 오므로, 미리 불러오기 범위를 벗어났다 돌아오면 sourceLoad 에서 직접 맞춘다
+  const [currentTime, setCurrentTime] = useState<number>(0);
 
   // hooks
   const { width, height } = useWindowDimensions();
@@ -44,22 +46,19 @@ export default function ViewerVideo({
     p.timeUpdateEventInterval = 0.25;
   });
   const { isPlaying } = useEvent(player, 'playingChange', { isPlaying: player.playing });
-  const { currentTime } = useEvent(player, 'timeUpdate', {
-    currentTime: player.currentTime,
-    currentLiveTimestamp: null,
-    currentOffsetFromLive: null,
-    bufferedPosition: 0,
-  });
   const { status } = useEvent(player, 'statusChange', { status: player.status });
 
   useEventListener(player, 'playToEnd', () => {
     player.pause();
     player.currentTime = 0;
+    setCurrentTime(0);
   });
+  useEventListener(player, 'timeUpdate', (e) => setCurrentTime(e.currentTime));
   useEventListener(player, 'sourceLoad', () => {
-    if (resumeAt.current === null) return;
-    player.currentTime = resumeAt.current;
+    const at = resumeAt.current ?? 0;
+    if (resumeAt.current !== null) player.currentTime = at;
     resumeAt.current = null;
+    setCurrentTime(at);
   });
 
   // useEffect

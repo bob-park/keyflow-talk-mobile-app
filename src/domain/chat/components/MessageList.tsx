@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { ActivityIndicator, Alert, Pressable, Text, View } from 'react-native';
-import type { LayoutChangeEvent, NativeScrollEvent, NativeSyntheticEvent } from 'react-native';
+import type { NativeScrollEvent, NativeSyntheticEvent } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
 
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -47,7 +47,6 @@ export default function MessageList({ roomId, onActions }: Readonly<MessageListP
   // ref
   const listRef = useRef<FlashListRef<MessageRow>>(null);
   const newestIdRef = useRef<string | undefined>(undefined);
-  const listHeightRef = useRef<number>(0);
 
   // state
   const [now, setNow] = useState<Date>(() => new Date());
@@ -139,13 +138,6 @@ export default function MessageList({ roomId, onActions }: Readonly<MessageListP
     if (atBottom) listRef.current?.scrollToEnd({ animated: !reduceMotion });
   };
 
-  // 키보드·답장 바로 목록이 줄면 맨 아래를 보던 때만 끝까지 내린다: 줄어든 만큼 최신 메시지가 가려진다
-  const handleLayout = ({ nativeEvent }: LayoutChangeEvent) => {
-    const { height } = nativeEvent.layout;
-    if (height < listHeightRef.current && atBottom) listRef.current?.scrollToEnd({ animated: !reduceMotion });
-    listHeightRef.current = height;
-  };
-
   const handleStartReached = () => {
     // 실패한 페이지는 맨 위에 머무는 동안 다시 부르지 않는다
     if (hasMore && !isLoadingMore && !error) loadMore().catch(() => undefined);
@@ -233,7 +225,6 @@ export default function MessageList({ roomId, onActions }: Readonly<MessageListP
       keyboardShouldPersistTaps="handled"
       scrollEventThrottle={100}
       onScroll={handleScroll}
-      onLayout={handleLayout}
       onStartReached={handleStartReached}
       ListHeaderComponent={isLoadingMore ? <ActivityIndicator className="my-2" /> : null}
       ListEmptyComponent={

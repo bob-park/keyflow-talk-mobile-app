@@ -1,0 +1,83 @@
+<style>
+  .wrap{display:flex;gap:22px;flex-wrap:wrap;justify-content:center}
+  .ph{--bg:#fff;--body:#f1f1f1;--fg:#000;--mut:#6a6a6a;--in:rgba(0,0,0,.06);--me:#1b1b1b;--onme:#fff;--bd:#00000014;--dv:#d4d4d4;--sl:#919191;
+      width:258px;height:530px;border-radius:30px;border:6px solid #111;overflow:hidden;display:flex;flex-direction:column;background:var(--bg);color:var(--fg);font-family:-apple-system,system-ui,sans-serif;font-size:12px}
+  .ph.dark{--bg:#262626;--body:#1b1b1b;--fg:#fff;--mut:#9e9e9e;--in:rgba(255,255,255,.1);--me:#f1f1f1;--onme:#111;--bd:#ffffff1a;--dv:#525252;--sl:#525252}
+  .sb{height:22px;flex:none}
+  /* desktop `section-head`: "/ label ────" */
+  .sh{display:flex;align-items:center;font-weight:600;font-size:11.5px;padding:10px 0 4px;font-variant-numeric:tabular-nums}
+  .sh::before{content:'/';margin-right:7px;font-weight:400;color:var(--sl)}
+  .sh::after{content:'';flex:1;height:1px;margin-left:7px;background:var(--dv)}
+  .tt{padding:4px 14px 6px;font-size:20px;font-weight:600;display:flex;justify-content:space-between;align-items:center}
+  .ic{width:30px;height:30px;border-radius:10px;background:var(--in);display:flex;align-items:center;justify-content:center;font-size:14px}
+  .se{margin:0 14px 2px;height:32px;border-radius:12px;background:var(--in);color:var(--mut);display:flex;align-items:center;padding:0 10px;font-size:11.5px}
+  .rl{flex:1;padding:0 14px;overflow:hidden}
+  .r{display:flex;gap:10px;align-items:center;padding:8px 0}
+  .av{width:38px;height:38px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;font-weight:600;color:#fff;font-size:12px}
+  .m{flex:1;min-width:0}
+  .t{font-weight:600;font-size:13px;display:flex;justify-content:space-between;gap:6px}
+  .t span{font-weight:400;color:var(--mut);font-size:10.5px;white-space:nowrap}
+  .p{color:var(--mut);font-size:11.5px;display:flex;justify-content:space-between;gap:6px;margin-top:2px}
+  .p span:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .bd{background:var(--me);color:var(--onme);border-radius:9px;font-size:10px;padding:0 6px;font-weight:600;line-height:16px;flex:none}
+  .tab{height:48px;flex:none;border-top:1px solid var(--bd);display:flex;justify-content:space-around;align-items:center;font-size:10px;color:var(--mut)}
+  .tab b{color:var(--fg)}
+  .hd{padding:6px 12px 10px;display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--bd)}
+  .ch{flex:1;padding:0 10px;display:flex;flex-direction:column;overflow:hidden}
+  .g{display:flex;gap:7px;margin-top:6px;align-items:flex-start}
+  .col{display:flex;flex-direction:column;gap:3px;max-width:76%;min-width:0}
+  .nm{font-size:11px;font-weight:600;margin-bottom:1px}
+  .ln{display:flex;align-items:flex-end;gap:5px}.ln.me{flex-direction:row-reverse}
+  .b{border-radius:18px;padding:8px 13px;font-size:13px;line-height:1.4;word-break:keep-all}
+  .in{background:var(--in)}.in.first{border-top-left-radius:4px}
+  .mine{background:var(--me);color:var(--onme)}.mine.last{border-bottom-right-radius:4px}
+  .meta{display:flex;flex-direction:column;font-size:10.5px;line-height:1.25;white-space:nowrap}
+  .ln.me .meta{align-items:flex-end}.meta .u{font-weight:600}.meta .tm{color:var(--mut)}
+  .rq{display:block;border-left:2px solid currentColor;padding-left:7px;margin-bottom:5px;font-size:11.5px;opacity:.85}.rq b{display:block}
+  .cmp{flex:none;padding:8px 10px 12px;border-top:1px solid var(--bd);display:flex;gap:8px;align-items:center}
+  .cmp .pl{width:34px;height:34px;border-radius:12px;background:var(--in);display:flex;align-items:center;justify-content:center;font-size:16px}
+  .cmp .f{flex:1;height:36px;border-radius:18px;border:1px solid var(--bd);color:var(--mut);display:flex;align-items:center;padding:0 13px}
+  .cmp .s{width:34px;height:34px;border-radius:50%;background:var(--me);color:var(--onme);display:flex;align-items:center;justify-content:center;font-weight:700}
+</style>
+
+<h2>데스크톱 아이콘 · 전송 버튼 적용 (A안 v4)</h2>
+<p class="subtitle">아이콘은 데스크톱 Icon.tsx 의 SVG 경로(선 굵기 1.8)를 그대로 사용. 입력창은 데스크톱 Composer: 둥근 카드 안에 입력 위, [📎 · 전송] 아래. section-head 그대로: 회색 슬래시 · 굵은 라벨 · 오른쪽 끝까지 선. 방 목록은 고정됨/대화방, 대화방은 날짜(스크롤 시 위에 붙음). 각 화면 라이트·다크.</p>
+
+<div class="wrap" id="w">
+  <div class="ph" data-k="list"><div class="sb"></div>
+    <div class="tt">채팅 <div style="display:flex;gap:6px"><div class="ic"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 4H6a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h2v3.5l4.5-3.5H18a2 2 0 0 0 2-2v-4M19 2.5v6M16 5.5h6"/></svg></div></div></div>
+    <div class="se" style="gap:6px"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM21 21l-5-5"/></svg> 대화방 검색</div>
+    <div class="rl">
+      <div class="sh">고정됨</div>
+      <div class="r"><div class="av" style="background:#3b6fd4">개</div><div class="m"><div class="t">개발팀 <span>14분 전</span></div><div class="p"><span>배포 끝났습니다 확인 부탁드려요</span><span class="bd">3</span></div></div></div>
+      <div class="sh">대화방</div>
+      <div class="r"><div class="av" style="background:#c9303a">김</div><div class="m"><div class="t">김민지 <span>1시간 전</span></div><div class="p"><span>파일: 회의록_1212.pdf</span></div></div></div>
+      <div class="r"><div class="av" style="background:#198100">디</div><div class="m"><div class="t"><span style="display:flex;align-items:center;gap:4px">디자인 리뷰 <span style="color:var(--mut);display:flex"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16v-5a6 6 0 0 1 9-5.2M18 11v5l2 2H4M10 21h4M3 3l18 18"/></svg></span></span> <span>3시간 전</span></div><div class="p"><span>박서준: 시안 2번이 좋아 보여요</span><span class="bd" style="opacity:.45">12</span></div></div></div>
+      <div class="r"><div class="av" style="background:#836700">기</div><div class="m"><div class="t">기획 <span>1일 전</span></div><div class="p"><span>다음 주 일정 공유드립니다</span></div></div></div>
+    </div>
+    <div class="tab"><b style="display:flex;flex-direction:column;align-items:center;gap:2px"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5h14v10H9l-4 4z"/></svg>채팅</b><span style="display:flex;flex-direction:column;align-items:center;gap:2px"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>설정</span></div>
+  </div>
+
+  <div class="ph" data-k="room"><div class="sb"></div>
+    <div class="hd"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg><b style="font-size:14px">개발팀</b><span style="margin-left:auto;display:flex;align-items:center;gap:3px;color:var(--mut);font-size:11px"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21v-1a6 6 0 0 1 12 0v1M16 3.1a4 4 0 0 1 0 7.8M22 21v-1a6 6 0 0 0-4-5.7"/></svg>5</span><span style="display:flex;color:var(--mut)"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h.01M12 12h.01M19 12h.01"/></svg></span></div>
+    <div class="ch">
+      <div class="sh">2026-12-11 (금)</div>
+      <div class="g"><div class="av" style="background:#836700;width:28px;height:28px;font-size:11px">최</div><div class="col"><div class="nm">최유나</div><div class="ln"><div class="b in first">내일 배포 일정 잡혔나요?</div><div class="meta"><span class="tm">1일 전</span></div></div></div></div>
+      <div class="sh">2026-12-12 (토)</div>
+      <div class="g"><div class="av" style="background:#c9303a;width:28px;height:28px;font-size:11px">김</div><div class="col"><div class="nm">김민지</div><div class="ln"><div class="b in first">오늘 배포 몇 시쯤인가요?</div><div class="meta"><span class="tm">30분 전</span></div></div></div></div>
+      <div class="g" style="justify-content:flex-end"><div class="col" style="align-items:flex-end">
+        <div class="ln me"><div class="b mine">2시 반쯤 예정이에요</div><div class="meta"><span class="u">1</span></div></div>
+        <div class="ln me"><div class="b mine last">배포 끝났습니다 확인 부탁드려요</div><div class="meta"><span class="u">2</span><span class="tm">14분 전</span></div></div></div></div>
+      <div class="g"><div class="av" style="background:#198100;width:28px;height:28px;font-size:11px">박</div><div class="col"><div class="nm">박서준</div><div class="ln"><div class="b in first"><span class="rq"><b>이준호</b>배포 끝났습니다…</span>확인했어요 👍</div><div class="meta"><span class="tm">방금 전</span></div></div></div></div>
+    </div>
+    <div style="flex:none;margin:6px 10px 12px;border:1px solid var(--bd);border-radius:24px;box-shadow:0 1px 3px #0000001a;background:var(--bg)"><div style="padding:10px 16px 4px;color:var(--mut);font-size:12.5px">메시지 입력</div><div style="display:flex;align-items:center;padding:2px 6px 6px"><div style="width:40px;height:40px;border-radius:12px;color:var(--mut);display:flex;align-items:center;justify-content:center"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11l-8 8a5 5 0 0 1-7-7l8.5-8.5a3.5 3.5 0 0 1 5 5L10 17a2 2 0 0 1-3-3l7.5-7.5"/></svg></div><div style="margin-left:auto;width:40px;height:40px;border-radius:50%;background:var(--me);color:var(--onme);display:flex;align-items:center;justify-content:center"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l16-8-6 16-3-7z"/></svg></div></div></div>
+  </div>
+</div>
+
+<script>
+  const w=document.getElementById('w'); const [a,b]=w.children;
+  const da=a.cloneNode(true), db=b.cloneNode(true); da.classList.add('dark'); db.classList.add('dark');
+  w.insertBefore(da,b); w.appendChild(db);
+</script>
+
+<p class="subtitle" style="margin-top:16px">시간 표기도 데스크톱처럼 상대 시간(방금 전 · n분 전 · n시간 전 · n일 전)으로 맞췄습니다. 고정은 방을 길게 눌러 메뉴에서 켜고 끕니다. 메시지 길게 누르기 메뉴의 아이콘도 같은 세트: <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 7l-5 5 5 5M4 12h10a6 6 0 0 1 6 6v1"/></svg> 답장 <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 9h11v11H9zM5 15H4V4h11v1"/></svg> 복사 <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4"/></svg> 수정 <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg> 삭제 · 방 메뉴 <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17v5M9 10.8a2 2 0 0 1-1.1 1.8l-1.8.9A2 2 0 0 0 5 15.2V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.8a2 2 0 0 0-1.1-1.8l-1.8-.9a2 2 0 0 1-1.1-1.8V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg> 고정 <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16v-5a6 6 0 0 1 9-5.2M18 11v5l2 2H4M10 21h4M3 3l18 18"/></svg> 알림 끄기</p>

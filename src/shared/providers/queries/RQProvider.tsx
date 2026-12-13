@@ -1,8 +1,15 @@
+import { AppState } from 'react-native';
 import { DevToolsBubble } from 'react-native-react-query-devtools';
 
 import * as Clipboard from 'expo-clipboard';
 
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClient, QueryClientProvider, focusManager } from '@tanstack/react-query';
+
+// React Native has no window focus: coming back to the foreground is focus, for queries that opt into refetchOnWindowFocus.
+focusManager.setEventListener((handleFocus) => {
+  const subscription = AppState.addEventListener('change', (state) => handleFocus(state === 'active'));
+  return () => subscription.remove();
+});
 
 const queryClient = new QueryClient({
   defaultOptions: {

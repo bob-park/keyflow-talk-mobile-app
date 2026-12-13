@@ -7,5 +7,10 @@ export default defineConfig([
   {
     extends: [eslintConfig],
   },
+  {
+    // node:test registers `test(...)` calls whose promises are not awaited.
+    files: ['src/**/*.test.ts'],
+    rules: { 'no-void': 'off' },
+  },
   globalIgnores(['**/*.cjs', '**/*.mjs', '**/*.config.js', '**/*.config.ts']),
 ]);

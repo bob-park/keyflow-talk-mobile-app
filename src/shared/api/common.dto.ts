@@ -18,6 +18,8 @@ interface PagedModel<T> {
   content: T[];
 }
 
+type Paged<T> = PagedModel<T>;
+
 /**
  * Page Request
  */
@@ -47,4 +49,4 @@ type AuthRequestHeader = {
   accessToken: string;
 };
 
-export type { SearchPageParams, PageRequest, PageMetadata, PagedModel, AuthRequestHeader, ProblemDetail };
+export type { SearchPageParams, PageRequest, PageMetadata, PagedModel, Paged, AuthRequestHeader, ProblemDetail };

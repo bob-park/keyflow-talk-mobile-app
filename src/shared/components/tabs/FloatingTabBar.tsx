@@ -11,6 +11,7 @@ import Animated, {
 
 import { GlassView, isLiquidGlassAvailable } from 'expo-glass-effect';
 import type { BottomTabBarProps } from 'expo-router/js-tabs';
+import { getFocusedRouteNameFromRoute } from 'expo-router/react-navigation';
 
 import cx from 'classnames';
 import { useColorScheme } from 'nativewind';
@@ -21,6 +22,9 @@ const SCREEN_MARGIN = 16;
 const ITEM_HEIGHT = 56;
 const GAP = 4;
 const PADDING = 6;
+export const TAB_BAR_HEIGHT = ITEM_HEIGHT + PADDING * 2;
+// 홈 표시줄이 없는 기기에서 화면 아래와 띄우는 간격
+export const TAB_BAR_BOTTOM_MIN = 16;
 // 선택 표시가 탭 바 밖으로 나가지 않게 한다: 목표 지점을 지나쳐 튀지 않고(overshootClamping),
 // 늘어날 때는 바 가장자리 쪽이 막히면 안쪽으로만 늘어난다
 const SLIDE_SPRING = { damping: 18, stiffness: 220, mass: 0.9, overshootClamping: true };
@@ -135,10 +139,14 @@ export default function FloatingTabBar({
     };
   });
 
+  // 탭 안 stack 의 첫 화면에서만 보인다: 대화방·새 방·초대·멤버·이미지 보기에서는 숨긴다
+  const nested = getFocusedRouteNameFromRoute(state.routes[state.index]);
+  if (nested !== undefined && nested !== 'index') return null;
+
   return (
     <View
       className="absolute inset-x-0 items-center"
-      style={{ bottom: Math.max(insets.bottom, 16) }}
+      style={{ bottom: Math.max(insets.bottom, TAB_BAR_BOTTOM_MIN) }}
       pointerEvents="box-none"
     >
       <View
@@ -170,8 +178,9 @@ export default function FloatingTabBar({
                 position: 'absolute',
                 left: PADDING,
                 top: PADDING,
+                // 높이 대신 위아래 고정: 큰 글자로 탭이 커져도 표시가 탭을 덮는다
+                bottom: PADDING,
                 width: itemWidth,
-                height: ITEM_HEIGHT,
                 borderRadius: ITEM_HEIGHT / 2,
                 backgroundColor: isDark ? '#ffffff1f' : '#0000000f',
               },
@@ -181,13 +190,13 @@ export default function FloatingTabBar({
           {state.routes.map((route, index) => {
             const { options } = descriptors[route.key];
             const focused = state.index === index;
-            const color = focused ? (isDark ? '#f1f1f1' : '#1b1b1b') : isDark ? '#9e9e9e' : '#6a6a6a';
+            const color = focused ? (isDark ? '#f1f1f1' : '#1b1b1b') : isDark ? '#a6a6a6' : '#656565';
 
             return (
               <TouchableOpacity
                 key={route.key}
                 className="items-center justify-center gap-0.5 rounded-full"
-                style={{ width: itemWidth, height: ITEM_HEIGHT }}
+                style={{ width: itemWidth, minHeight: ITEM_HEIGHT }}
                 accessibilityRole="tab"
                 accessibilityState={{ selected: focused }}
                 accessibilityLabel={options.title}

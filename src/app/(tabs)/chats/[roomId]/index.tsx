@@ -1,0 +1,127 @@
+import { useEffect, useRef, useState } from 'react';
+
+import { Alert, Keyboard, KeyboardAvoidingView, Platform, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { useLocalSearchParams, useRouter } from 'expo-router';
+
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+
+import type { ChatMessage } from '@/domain/chat/apis/chat.dto';
+import Composer from '@/domain/chat/components/Composer';
+import MessageActionsSheet from '@/domain/chat/components/MessageActionsSheet';
+import MessageList from '@/domain/chat/components/MessageList';
+import RoomActionsSheet from '@/domain/chat/components/RoomActionsSheet';
+import RoomHeader from '@/domain/chat/components/RoomHeader';
+import { membersQuery, membersQueryKey } from '@/domain/chat/queries/members';
+import { messagesQueryKey, useMessages } from '@/domain/chat/queries/messages';
+import { useRooms } from '@/domain/chat/queries/rooms';
+import { useStore } from '@/shared/store/rootStore';
+import { activeMembers } from '@/utils/members';
+import { isForbiddenOrGone } from '@/utils/messages';
+
+import { useTranslation } from 'react-i18next';
+
+export default function ChatRoom() {
+  // ref
+  const goneRef = useRef<boolean>(false);
+
+  // state
+  const [actionsFor, setActionsFor] = useState<ChatMessage | null>(null);
+  const [keyboardShown, setKeyboardShown] = useState<boolean>(false);
+  const [menuOpen, setMenuOpen] = useState<boolean>(false);
+
+  // store
+  const myId = useStore((s) => s.userinfo)?.sub;
+  const selectRoom = useStore((s) => s.selectRoom);
+  const editingId = useStore((s) => s.editingMessageId);
+  const setEditing = useStore((s) => s.setEditing);
+
+  // hooks
+  const { roomId } = useLocalSearchParams<{ roomId: string }>();
+  const { t } = useTranslation();
+  const router = useRouter();
+  const insets = useSafeAreaInsets();
+  const queryClient = useQueryClient();
+
+  // queries
+  const { rooms, settled } = useRooms('');
+  const { data: members, error: membersError } = useQuery(membersQuery(roomId));
+  // MessageList 와 같은 캐시: 수정 중인 메시지와 403/404 를 여기서도 본다
+  const { pages, error: messagesError } = useMessages(roomId);
+
+  const view = rooms.find((r) => r.room.id === roomId);
+  // 강퇴·삭제된 방: 목록이 다 불러와졌는데 없거나, 방 조회가 403/404
+  const gone = (settled && !view) || isForbiddenOrGone(membersError) || isForbiddenOrGone(messagesError);
+  const editing = editingId ? pages.flat().find((m) => m.id === editingId) : undefined;
+
+  // useEffect
+  useEffect(() => {
+    selectRoom(roomId);
+
+    return () => {
+      selectRoom(null);
+      setEditing(null);
+      // 강퇴로 남은 403/404 캐시가 다시 초대된 뒤에도 방을 바로 닫게 하지 않도록 비운다
+      if (goneRef.current) {
+        queryClient.removeQueries({ queryKey: membersQueryKey(roomId) });
+        queryClient.removeQueries({ queryKey: messagesQueryKey(roomId) });
+      }
+    };
+  }, [roomId, selectRoom, setEditing, queryClient]);
+
+  useEffect(() => {
+    if (!gone || goneRef.current) return;
+    goneRef.current = true;
+    Alert.alert(t('chat.roomGone'));
+    // 멤버·초대 화면이 위에 있어도 목록까지 돌아간다
+    router.dismissTo('/chats');
+  }, [gone]);
+
+  useEffect(() => {
+    // 키보드가 올라오면 홈 표시줄 여백은 필요 없다
+    const shown = Keyboard.addListener('keyboardWillShow', () => setKeyboardShown(true));
+    const hidden = Keyboard.addListener('keyboardWillHide', () => setKeyboardShown(false));
+
+    return () => {
+      shown.remove();
+      hidden.remove();
+    };
+  }, []);
+
+  // handle
+  const handleBack = () => (router.canGoBack() ? router.back() : router.replace('/chats'));
+
+  const handleGone = () => {
+    // 내가 나가거나 지운 방이다: 사라진 방 알림을 띄우지 않는다
+    goneRef.current = true;
+    router.dismissTo('/chats');
+  };
+
+  return (
+    <KeyboardAvoidingView
+      className="bg-surface dark:bg-surface-dark flex-1"
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+    >
+      <RoomHeader
+        title={view?.title ?? ''}
+        memberCount={members ? activeMembers(members).length : undefined}
+        onBack={handleBack}
+        onMembers={() => router.push({ pathname: '/chats/[roomId]/members', params: { roomId } })}
+        onMore={view?.me ? () => setMenuOpen(true) : undefined}
+      />
+      <MessageList roomId={roomId} onActions={setActionsFor} />
+      <View style={{ paddingBottom: keyboardShown ? 8 : Math.max(insets.bottom, 12) }}>
+        <Composer roomId={roomId} editing={editing} />
+      </View>
+      {actionsFor && (
+        <MessageActionsSheet
+          message={actionsFor}
+          mine={actionsFor.senderId === myId}
+          onClose={() => setActionsFor(null)}
+        />
+      )}
+      {menuOpen && view && <RoomActionsSheet view={view} onClose={() => setMenuOpen(false)} onGone={handleGone} />}
+    </KeyboardAvoidingView>
+  );
+}

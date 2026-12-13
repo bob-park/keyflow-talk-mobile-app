@@ -1,6 +1,6 @@
-import { createContext, useEffect, useMemo, useState } from 'react';
+import { createContext, useEffect, useMemo, useRef, useState } from 'react';
 
-import { TokenResponse, fetchUserInfoAsync, makeRedirectUri, refreshAsync } from 'expo-auth-session';
+import { TokenError, TokenResponse, fetchUserInfoAsync, makeRedirectUri, refreshAsync } from 'expo-auth-session';
 import Constants from 'expo-constants';
 import * as SecureStore from 'expo-secure-store';
 import * as WebBrowser from 'expo-web-browser';
@@ -8,6 +8,7 @@ import * as WebBrowser from 'expo-web-browser';
 import { useQueryClient } from '@tanstack/react-query';
 
 import { deleteUserNotificationProvider } from '@/domain/notifications/apis/userNotification';
+import { setAuthHandlers } from '@/shared/api/authHooks';
 import dayjs from '@/shared/dayjs';
 import { useStore } from '@/shared/store/rootStore';
 import delay from '@/utils/delay';
@@ -37,7 +38,7 @@ export interface UserInfo {
 }
 
 const { host, clientId, clientSecret } = Constants.expoConfig?.extra?.auth ?? {};
-const scheme = Constants.expoConfig?.scheme;
+const scheme = Constants.expoConfig?.scheme as string;
 
 const END_SESSION_ENDPOINT = `${host}/connect/logout`;
 
@@ -49,8 +50,8 @@ export const discovery = {
 };
 
 export const redirectUri = makeRedirectUri({
-  scheme: (scheme as string) || 'templateexpoapp',
-  path: 'callback',
+  scheme,
+  path: 'oauth/callback',
 });
 
 interface AuthContextProps {
@@ -59,14 +60,14 @@ interface AuthContextProps {
   refreshToken?: string;
   isLoggedIn: boolean;
   onLoggedIn: (token: TokenResponse) => void;
-  onLogout: () => void;
+  onLogout: () => Promise<void>;
 }
 
 export const AuthContext = createContext<AuthContextProps>({
   accessToken: '',
   isLoggedIn: false,
   onLoggedIn: () => {},
-  onLogout: () => {},
+  onLogout: async () => {},
 });
 
 export default function AuthProvider({ children }: Readonly<{ children: React.ReactNode }>) {
@@ -75,6 +76,15 @@ export default function AuthProvider({ children }: Readonly<{ children: React.Re
   const [idToken, setIdToken] = useState<string>();
   const [accessToken, setAccessToken] = useState<string>('');
   const [refreshToken, setRefreshToken] = useState<string>();
+
+  // refs let the shared api read tokens synchronously, ahead of the next render
+  const accessTokenRef = useRef('');
+  const refreshTokenRef = useRef<string | undefined>(undefined);
+  const logoutRef = useRef<() => Promise<void>>(async () => {});
+  // one refresh at a time for every caller (interval, ky 401 hook, chat socket): a rotated refresh token is single-use
+  const refreshingRef = useRef<Promise<string> | null>(null);
+  // one logout at a time: a dead refresh token, the userinfo check and the settings button can all ask at once
+  const loggingOutRef = useRef<Promise<void> | null>(null);
 
   // store
   const userinfo = useStore((store) => store.userinfo);
@@ -118,7 +128,13 @@ export default function AuthProvider({ children }: Readonly<{ children: React.Re
       })
       .catch((err) => {
         console.error(err);
-        refreshToken ? handleRefreshAccessToken(refreshToken) : handleLogout();
+        if (refreshToken) {
+          // the refresh logs out itself, and only when the token endpoint rejects the refresh token
+          handleRefreshAccessToken().catch(() => {});
+        } else if (!(err instanceof TypeError)) {
+          // fetch rejects with a TypeError when offline: keep the session for the next try
+          handleLogout().catch(console.error);
+        }
       });
   }, [accessToken, refreshToken]);
 
@@ -129,7 +145,7 @@ export default function AuthProvider({ children }: Readonly<{ children: React.Re
 
     const intervalId = setInterval(() => {
       if (dayjs(expiredAt).subtract(10, 'minute').isBefore(dayjs())) {
-        refreshToken && handleRefreshAccessToken(refreshToken);
+        refreshToken && handleRefreshAccessToken().catch(() => {});
       }
     }, 1_000);
 
@@ -138,13 +154,44 @@ export default function AuthProvider({ children }: Readonly<{ children: React.Re
     };
   }, [expiredAt, refreshToken]);
 
-  const handleLogout = async () => {
+  useEffect(() => {
+    accessTokenRef.current = accessToken;
+    refreshTokenRef.current = refreshToken;
+  }, [accessToken, refreshToken]);
+
+  useEffect(() => {
+    logoutRef.current = handleLogout;
+  });
+
+  // handlers only read refs; registered while a refresh token exists, cleared on logout
+  useEffect(() => {
+    setAuthHandlers(
+      refreshToken
+        ? { getAccessToken: () => accessTokenRef.current, refreshAccessToken: handleRefreshAccessToken }
+        : null,
+    );
+  }, [refreshToken]);
+
+  useEffect(() => () => setAuthHandlers(null), []);
+
+  const handleLogout = (): Promise<void> => {
+    loggingOutRef.current ??= logout().finally(() => {
+      loggingOutRef.current = null;
+    });
+
+    return loggingOutRef.current;
+  };
+
+  const logout = async () => {
     if (userinfo && userProviderId) {
-      await deleteUserNotificationProvider({ userUniqueId: userinfo.sub, userProviderId });
+      // a failed DELETE must never block logout
+      await deleteUserNotificationProvider({ userUniqueId: userinfo.sub, userProviderId }).catch((err) =>
+        console.error(err),
+      );
     }
 
     const redirectUri = makeRedirectUri({
-      scheme: (scheme as string) || 'templateexpoapp',
+      scheme,
       path: 'login',
     });
 
@@ -168,19 +215,48 @@ export default function AuthProvider({ children }: Readonly<{ children: React.Re
     });
   };
 
-  const handleRefreshAccessToken = (refreshToken: string) => {
+  const handleRefreshAccessToken = (): Promise<string> => {
+    refreshingRef.current ??= refreshAccessToken().finally(() => {
+      refreshingRef.current = null;
+    });
+
+    return refreshingRef.current;
+  };
+
+  const refreshAccessToken = (): Promise<string> => {
     console.log('refresh token...');
 
-    refreshAsync({ refreshToken, clientId, clientSecret }, discovery)
+    const refreshToken = refreshTokenRef.current;
+    if (!refreshToken) {
+      return Promise.reject(new Error('no refresh token'));
+    }
+
+    return refreshAsync({ refreshToken, clientId, clientSecret }, discovery)
       .then(async (data) => {
-        await handleLoggedIn(data);
+        // a server may keep the refresh token and leave it out of the response
+        data.refreshToken ??= refreshToken;
+        accessTokenRef.current = data.accessToken;
+        refreshTokenRef.current = data.refreshToken;
+
+        await persistTokens(data);
 
         loadAuth();
+
+        return data.accessToken;
       })
       .catch((err) => {
         console.error(err);
 
-        handleLogout();
+        // offline, timeout or 5xx (a Spring error body also has `error`, so it is a TokenError too): keep the tokens
+        // so the next tick, 401 or reconnect tries again
+        if (!(err instanceof TokenError && err.code === 'invalid_grant')) throw err;
+
+        // the refresh token is dead: nobody may use it again while the logout sheet is up
+        refreshTokenRef.current = undefined;
+        setAuthHandlers(null);
+        logoutRef.current().catch(console.error);
+
+        throw err;
       });
   };
 
@@ -224,25 +300,29 @@ export default function AuthProvider({ children }: Readonly<{ children: React.Re
     });
   };
 
-  const handleLoggedIn = (token: TokenResponse) => {
+  const persistTokens = (token: TokenResponse) => {
     const unixtimestamp = (token.expiresIn || 0) + token.issuedAt;
 
-    Promise.all([
+    return Promise.all([
       SecureStore.setItemAsync(KEY_ID_TOKEN, token.idToken || ''),
       SecureStore.setItemAsync(KEY_ACCESS_TOKEN, token.accessToken),
       SecureStore.setItemAsync(KEY_REFRESH_TOKEN, token.refreshToken || ''),
       SecureStore.setItemAsync(KEY_EXPIRED_AT, dayjs.unix(unixtimestamp).toISOString()),
-    ]).then(async () => {
+    ]).then(() => {
       setIdToken(token.idToken);
       setAccessToken(token.accessToken);
       setRefreshToken(token.refreshToken);
       setExpiredAt(dayjs.unix(unixtimestamp).toDate());
+    });
+  };
 
+  // fresh login only: a token refresh must keep the query cache
+  const handleLoggedIn = (token: TokenResponse) =>
+    persistTokens(token).then(async () => {
       queryClient.clear();
 
       await delay(1_000);
     });
-  };
 
   // memorize
   const memorizeValue = useMemo<AuthContextProps>(

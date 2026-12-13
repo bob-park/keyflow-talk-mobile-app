@@ -25,38 +25,20 @@ export default function JsTabs() {
       }}
     >
       <Tabs.Screen
-        name="(home)"
+        name="chats"
         options={{
-          title: t('tabs.home'),
+          title: t('tabs.chats'),
           tabBarIcon: ({ focused, color, size }) => (
-            <Ionicons name={focused ? 'home' : 'home-outline'} size={size} color={color as string} />
+            <Ionicons name={focused ? 'chatbubbles' : 'chatbubbles-outline'} size={size} color={color as string} />
           ),
         }}
       />
       <Tabs.Screen
-        name="schedule"
+        name="settings"
         options={{
-          title: t('tabs.schedule'),
+          title: t('tabs.settings'),
           tabBarIcon: ({ focused, color, size }) => (
-            <Ionicons name={focused ? 'calendar' : 'calendar-outline'} size={size} color={color as string} />
-          ),
-        }}
-      />
-      <Tabs.Screen
-        name="notification"
-        options={{
-          title: t('tabs.notification'),
-          tabBarIcon: ({ focused, color, size }) => (
-            <Ionicons name={focused ? 'notifications' : 'notifications-outline'} size={size} color={color as string} />
-          ),
-        }}
-      />
-      <Tabs.Screen
-        name="profile"
-        options={{
-          title: t('tabs.profile'),
-          tabBarIcon: ({ focused, color, size }) => (
-            <Ionicons name={focused ? 'person' : 'person-outline'} size={size} color={color as string} />
+            <Ionicons name={focused ? 'settings' : 'settings-outline'} size={size} color={color as string} />
           ),
         }}
       />

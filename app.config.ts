@@ -4,26 +4,26 @@ import { version } from './package.json';
 
 export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
-  name: 'template-expo-app',
-  slug: 'template-expo-app',
+  name: 'KeyFlow Talk',
+  slug: 'keyflow-talk',
   version,
   orientation: 'portrait',
   icon: './assets/images/icon.png',
-  scheme: 'templateexpoapp',
+  scheme: 'com.malgn.keyflow-talk',
   userInterfaceStyle: 'automatic',
   ios: {
     supportsTablet: true,
-    icon: './assets/expo.icon',
-    bundleIdentifier: 'com.bobpark.template-expo-app',
+    icon: './assets/images/icon.png',
+    bundleIdentifier: 'com.malgn.keyflow-talk',
     infoPlist: {
       ITSAppUsesNonExemptEncryption: false,
       UIBackgroundModes: ['remote-notification'],
     },
   },
   android: {
-    package: 'org.bobpark.templateexpoapp',
+    package: 'com.malgn.keyflowtalk',
     adaptiveIcon: {
-      backgroundColor: '#E6F4FE',
+      backgroundColor: '#161616',
       foregroundImage: './assets/images/android-icon-foreground.png',
       backgroundImage: './assets/images/android-icon-background.png',
       monochromeImage: './assets/images/android-icon-monochrome.png',
@@ -42,7 +42,15 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     [
       'expo-splash-screen',
       {
-        backgroundColor: '#208AEF',
+        // body 색 배경만: 로고는 이어지는 AnimateAppLoader 가 그린다(완성 로고가 먼저 보였다 사라지는 깜빡임 방지).
+        // iOS 는 투명 이미지: 이미지가 없으면 플러그인이 배경색을 스토리보드에 넣지 않고 systemBackground(흰/검정)로 남긴다.
+        // Android 12+ 는 시스템이 아이콘을 잠깐 보여 주므로 이미지를 둔다.
+        backgroundColor: '#f1f1f1',
+        dark: { backgroundColor: '#1b1b1b' },
+        ios: {
+          image: './assets/images/splash-blank.png',
+          imageWidth: 1,
+        },
         android: {
           image: './assets/images/splash-icon.png',
           imageWidth: 76,
@@ -83,6 +91,14 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
         microphonePermission: 'Allow $(PRODUCT_NAME) to access your microphone.',
       },
     ],
+    [
+      'expo-image-picker',
+      {
+        photosPermission: 'Allow $(PRODUCT_NAME) to access your photos to send them in chats.',
+        cameraPermission: 'Allow $(PRODUCT_NAME) to use the camera to take photos for chats.',
+        microphonePermission: false,
+      },
+    ],
     'expo-font',
     'expo-secure-store',
     'expo-asset',
@@ -97,7 +113,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   extra: {
     router: {},
     eas: {
-      projectId: '40940bcb-9bde-47c7-be00-49932cb86e70',
+      projectId: 'cc8f42a8-2718-4fa2-a737-5a180db5b38a',
     },
     auth: {
       host: process.env.AUTHORIZATION_HOST,

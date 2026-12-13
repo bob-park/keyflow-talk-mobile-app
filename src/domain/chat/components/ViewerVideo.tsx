@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 
-import { View, useWindowDimensions } from 'react-native';
+import { AccessibilityInfo, View, useWindowDimensions } from 'react-native';
 import type { TapGesture } from 'react-native-gesture-handler';
 
 import { VideoView, useVideoPlayer } from 'expo-video';
@@ -17,10 +17,16 @@ interface ViewerVideoProps {
   /** On or next to the page on screen; other pages drop their source so only a few players load at once. */
   preload: boolean;
   controlsVisible: boolean;
+  /** The viewer is locked while a progress bar is dragged; the auto-hide waits for it. */
+  scrubbing: boolean;
   onScrubbingChange: (scrubbing: boolean) => void;
+  /** Hides the viewer's overlay and controls once the video has played untouched for a while. */
+  onIdle: () => void;
   /** The viewer's overlay tap, passed to the play buttons so it waits for them. */
   overlayTap: TapGesture;
 }
+
+const AUTO_HIDE_MS = 3000;
 
 /** One viewer page's video: starts paused, back to the first frame at the end, played with our own controls. */
 export default function ViewerVideo({
@@ -28,7 +34,9 @@ export default function ViewerVideo({
   active,
   preload,
   controlsVisible,
+  scrubbing,
   onScrubbingChange,
+  onIdle,
   overlayTap,
 }: Readonly<ViewerVideoProps>) {
   // ref
@@ -47,6 +55,15 @@ export default function ViewerVideo({
   });
   const { isPlaying } = useEvent(player, 'playingChange', { isPlaying: player.playing });
   const { status } = useEvent(player, 'statusChange', { status: player.status });
+  const [screenReader, setScreenReader] = useState<boolean>(false);
+
+  useEffect(() => {
+    AccessibilityInfo.isScreenReaderEnabled()
+      .then(setScreenReader)
+      .catch(() => undefined);
+    const sub = AccessibilityInfo.addEventListener('screenReaderChanged', setScreenReader);
+    return () => sub.remove();
+  }, []);
 
   useEventListener(player, 'playToEnd', () => {
     player.pause();
@@ -65,6 +82,14 @@ export default function ViewerVideo({
   useEffect(() => {
     if (!active) player.pause();
   }, [active, player]);
+
+  // 손대지 않고 재생 중이면 잠시 뒤 정보 · 컨트롤을 숨긴다. 재생 · 멈춤 · 끌기가 바뀌면 다시 센다.
+  // 화면 읽기 사용자는 컨트롤을 찾아가야 하므로 숨기지 않는다.
+  useEffect(() => {
+    if (!active || !isPlaying || !controlsVisible || scrubbing || screenReader) return;
+    const id = setTimeout(onIdle, AUTO_HIDE_MS);
+    return () => clearTimeout(id);
+  }, [active, isPlaying, controlsVisible, scrubbing, screenReader, onIdle]);
 
   useEffect(() => {
     const latest = attachment.downloadUrl ?? null;

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 
 import { FlatList, ScrollView, View, useWindowDimensions } from 'react-native';
 import { GestureDetector, useCompetingGestures, usePanGesture, useTapGesture } from 'react-native-gesture-handler';
@@ -56,6 +56,8 @@ export default function AttachmentViewer() {
 
   // handle
   const handleClose = () => (router.canGoBack() ? router.back() : router.replace('/chats'));
+  // 안정된 참조: 동영상의 자동 숨김 타이머가 뷰어가 다시 그려질 때마다 처음부터 세지 않게
+  const hideOverlay = useCallback(() => setVisible(false), []);
 
   // One tap shows or hides the overlay; any movement fails it, so swiping and pinching never toggle. Video play buttons block it.
   const tap = useTapGesture({
@@ -122,7 +124,9 @@ export default function AttachmentViewer() {
                   active={i === current}
                   preload={Math.abs(i - current) <= 1}
                   controlsVisible={controlsVisible}
+                  scrubbing={scrubbing}
                   onScrubbingChange={setScrubbing}
+                  onIdle={hideOverlay}
                   overlayTap={tap}
                 />
               ) : (

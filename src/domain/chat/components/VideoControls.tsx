@@ -117,14 +117,17 @@ export default function VideoControls({
       entering={reduceMotion ? undefined : FadeIn}
       exiting={reduceMotion ? undefined : FadeOut}
     >
+      {/* 가운데 버튼은 멈춰 있을 때만: 재생 중엔 영상을 가리지 않고 아래 줄 버튼으로 멈춘다 */}
       <View className="flex-1 items-center justify-center" pointerEvents="box-none">
-        <PlayButton
-          playing={playing}
-          size={28}
-          className="size-16 bg-black/40"
-          onToggle={onToggle}
-          overlayTap={overlayTap}
-        />
+        {!playing && (
+          <PlayButton
+            playing={false}
+            size={28}
+            className="size-16 bg-black/40"
+            onToggle={onToggle}
+            overlayTap={overlayTap}
+          />
+        )}
       </View>
       {/* 뷰어 아래쪽 막(파일 이름 줄) 위에 놓는다; 흰 프레임 위에서도 시간 글자가 4.5:1 이상 되게 줄 뒤를 black/60 으로 받친다 */}
       <LinearGradient colors={FADE_IN} style={{ height: 24 }} pointerEvents="none" />

@@ -10,6 +10,7 @@ import createUserSlice from '@/domain/users/store/slice';
 import { UserState } from '@/domain/users/store/users.state';
 import { UserInfo } from '@/shared/providers/auth/AuthProvider';
 import { ThemePreference } from '@/shared/providers/theme/ThemeProvider';
+import { FontSize, toFontSize } from '@/utils/fontScale';
 
 import { create } from 'zustand';
 import { createJSONStorage, devtools, persist } from 'zustand/middleware';
@@ -32,14 +33,21 @@ export const useStore = create<BoundState>()(
         ): {
           userinfo?: UserInfo;
           themePreference?: ThemePreference;
+          fontSize: FontSize;
           userProviderId?: string;
           pinnedRoomIds: string[];
         } => ({
           userinfo: state.userinfo,
           themePreference: state.themePreference,
+          fontSize: state.fontSize,
           userProviderId: state.userProviderId,
           pinnedRoomIds: state.pinnedRoomIds,
         }),
+        // 저장된 글자 크기가 모르는 값이면 기본으로 되돌린다
+        merge: (persisted, current) => {
+          const saved = persisted as Partial<BoundState> | undefined;
+          return { ...current, ...saved, fontSize: toFontSize(saved?.fontSize) };
+        },
       },
     ),
     { name: 'keyflow-talk', enabled: process.env.NODE_ENV !== 'production' },

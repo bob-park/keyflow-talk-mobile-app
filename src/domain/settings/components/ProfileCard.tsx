@@ -1,6 +1,6 @@
 import { use } from 'react';
 
-import { Pressable, Text, View } from 'react-native';
+import { Alert, Pressable, Text, View } from 'react-native';
 
 import { useUserDetail } from '@/domain/users/queries/userDetail';
 import UserAvatar from '@/shared/components/avatar/UserAvatar';
@@ -81,7 +81,12 @@ export default function ProfileCard() {
       <Pressable
         className="border-error dark:border-error-dark rounded-element min-h-11 flex-row items-center justify-center gap-1.5 border px-4 active:opacity-70"
         accessibilityRole="button"
-        onPress={() => onLogout().catch(console.error)}
+        onPress={() =>
+          Alert.alert(t('settings.logoutConfirmTitle'), undefined, [
+            { text: t('chat.cancel'), style: 'cancel' },
+            { text: t('settings.logout'), style: 'destructive', onPress: () => onLogout().catch(console.error) },
+          ])
+        }
       >
         <Icon name="logout" size={16} color={errorColor} />
         <Text className="text-error-text dark:text-error-text-dark text-sm font-semibold">{t('settings.logout')}</Text>

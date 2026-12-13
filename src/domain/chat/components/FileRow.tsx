@@ -9,7 +9,7 @@ import type { BadgeKind } from '@/utils/attachments';
 import cx from 'classnames';
 import { useTranslation } from 'react-i18next';
 
-const BADGE_BG: Record<BadgeKind, string> = {
+export const BADGE_BG: Record<BadgeKind, string> = {
   pdf: 'bg-error-muted dark:bg-error-muted-dark',
   sheet: 'bg-success-muted dark:bg-success-muted-dark',
   archive: 'bg-warning-muted dark:bg-warning-muted-dark',
@@ -17,7 +17,7 @@ const BADGE_BG: Record<BadgeKind, string> = {
   other: 'bg-accent-muted dark:bg-accent-muted-dark',
 };
 
-const BADGE_TEXT: Record<BadgeKind, string> = {
+export const BADGE_TEXT: Record<BadgeKind, string> = {
   pdf: 'text-error-text dark:text-error-text-dark',
   sheet: 'text-success-text dark:text-success-text-dark',
   archive: 'text-warning-text dark:text-warning-text-dark',
@@ -37,7 +37,7 @@ interface FileRowProps {
   onLongPress?: () => void;
 }
 
-/** A file or video: badge, name, size (or upload progress), and a share button once it is uploaded. */
+/** A file: badge, name, size (or upload progress), and a share button once it is uploaded. */
 export default function FileRow({ attachment: a, progress, busy, onShare, onLongPress }: Readonly<FileRowProps>) {
   // hooks
   const { t } = useTranslation();
@@ -66,8 +66,8 @@ export default function FileRow({ attachment: a, progress, busy, onShare, onLong
       accessibilityActions={onLongPress ? [{ name: 'longpress', label: t('chat.messageActions') }] : undefined}
       onAccessibilityAction={onLongPress}
     >
-      <View className={cx('rounded-inner size-10 items-center justify-center', BADGE_BG[badge.kind])}>
-        <Text className={cx('text-[10px] font-bold', BADGE_TEXT[badge.kind])}>{badge.label}</Text>
+      <View className={cx('rounded-inner min-h-10 min-w-10 items-center justify-center', BADGE_BG[badge.kind])}>
+        <Text className={cx('text-xs font-bold', BADGE_TEXT[badge.kind])}>{badge.label}</Text>
       </View>
       <View className="min-w-0 flex-1">
         <Text className="text-content dark:text-content-dark text-sm" numberOfLines={1} ellipsizeMode="middle">

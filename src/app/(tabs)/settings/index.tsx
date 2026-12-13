@@ -3,6 +3,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import Constants from 'expo-constants';
 
+import FontSizeOptions from '@/domain/settings/components/FontSizeOptions';
 import LanguageOptions from '@/domain/settings/components/LanguageOptions';
 import ProfileCard from '@/domain/settings/components/ProfileCard';
 import ThemeOptions from '@/domain/settings/components/ThemeOptions';
@@ -37,6 +38,9 @@ export default function Settings() {
 
         <SectionHead label={t('settings.language')} />
         <LanguageOptions />
+
+        <SectionHead label={t('settings.fontSize')} />
+        <FontSizeOptions />
 
         <View className="bg-surface dark:bg-surface-dark rounded-container flex-row items-center justify-between p-4">
           <Text className="text-content dark:text-content-dark text-base">{t('settings.version')}</Text>

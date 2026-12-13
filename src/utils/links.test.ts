@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { firstLink, hostOf, isHttpUrl, previewLink, siteInitial, splitLinks, withLink } from './links.ts';
+import { firstLink, hostOf, isHttpUrl, isPublicHost, previewLink, siteInitial, splitLinks, withLink } from './links.ts';
 
 void test('splitLinks: plain text is one text part', () => {
   assert.deepEqual(splitLinks('hello'), [{ kind: 'text', value: 'hello' }]);
@@ -90,4 +90,50 @@ void test('hostOf and siteInitial', () => {
   assert.equal(siteInitial('https://127.0.0.1:8080/'), '1');
   assert.equal(hostOf('not a url'), 'not a url');
   assert.equal(siteInitial(''), '?');
+});
+
+void test('isPublicHost: public names and addresses pass', () => {
+  for (const h of [
+    'example.com',
+    'www.naver.com',
+    '8.8.8.8',
+    '172.32.0.1',
+    '100.128.0.1',
+    '[2606:4700::1111]',
+    'a.com.',
+  ]) {
+    assert.equal(isPublicHost(h), true, h);
+  }
+});
+
+void test('isPublicHost: local names and private ranges are refused', () => {
+  for (const h of [
+    'localhost',
+    'LOCALHOST',
+    'printer.local',
+    'intranet',
+    'app.localhost',
+    '0.0.0.0',
+    '10.1.2.3',
+    '127.0.0.1',
+    '169.254.169.254',
+    '172.16.0.1',
+    '172.31.255.255',
+    '192.168.0.10',
+    '100.64.0.1',
+    '[::1]',
+    '[::]',
+    '[fc00::1]',
+    '[fd12:3456::1]',
+    '[fe80::1]',
+    '[::ffff:c0a8:101]',
+  ]) {
+    assert.equal(isPublicHost(h), false, h);
+  }
+});
+
+void test('isPublicHost: works on what URL normalizes odd IPv4 forms to', () => {
+  assert.equal(isPublicHost(new URL('http://0x7f.1/').hostname), false);
+  assert.equal(isPublicHost(new URL('http://3232235777/').hostname), false);
+  assert.equal(isPublicHost(new URL('http://[::ffff:192.168.1.1]/').hostname), false);
 });

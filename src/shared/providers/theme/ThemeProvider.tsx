@@ -3,6 +3,9 @@ import { createContext, useEffect, useMemo } from 'react';
 import { Appearance, useColorScheme } from 'react-native';
 
 import { useStore } from '@/shared/store/rootStore';
+import { FONT_SCALE, textVars } from '@/utils/fontScale';
+
+import { VariableContextProvider } from 'nativewind';
 
 export type ThemePreference = 'light' | 'dark' | 'system';
 
@@ -16,6 +19,9 @@ export const ThemeContext = createContext<ThemeContextType>({
   onUpdateTheme: (preference: ThemePreference) => {},
 });
 
+// 숫자로 글자 크기를 직접 정하는 곳(style 의 fontSize 등)이 배율을 곱할 때 쓴다
+export const useFontScale = () => useStore((state) => FONT_SCALE[state.fontSize]);
+
 export default function ThemeProvider({ children }: Readonly<{ children: React.ReactNode }>) {
   // store
   const themePreference = useStore((state) => state.themePreference);
@@ -23,6 +29,7 @@ export default function ThemeProvider({ children }: Readonly<{ children: React.R
 
   // hooks
   const colorScheme = useColorScheme();
+  const fontScale = useFontScale();
 
   // useEffect
   useEffect(() => {
@@ -40,5 +47,12 @@ export default function ThemeProvider({ children }: Readonly<{ children: React.R
     [themePreference, setThemePreference],
   );
 
-  return <ThemeContext value={contextValue}>{children}</ThemeContext>;
+  // Tailwind `text-*` 가 읽는 --text-* 를 배율대로 덮어쓴다. line-height 는 글자 크기의 비율이라 따라 커진다
+  const textVariables = useMemo(() => textVars(fontScale), [fontScale]);
+
+  return (
+    <ThemeContext value={contextValue}>
+      <VariableContextProvider value={textVariables}>{children}</VariableContextProvider>
+    </ThemeContext>
+  );
 }

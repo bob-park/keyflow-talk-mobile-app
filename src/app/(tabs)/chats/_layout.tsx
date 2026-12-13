@@ -8,7 +8,7 @@ export default function ChatsLayout() {
       <Stack screenOptions={{ headerShown: false }}>
         <Stack.Screen
           name="viewer"
-          options={{ presentation: 'fullScreenModal', animation: 'fade', statusBarStyle: 'light' }}
+          options={{ presentation: 'transparentModal', animation: 'fade', statusBarStyle: 'light' }}
         />
       </Stack>
     </View>

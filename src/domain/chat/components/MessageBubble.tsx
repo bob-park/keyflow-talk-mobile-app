@@ -2,8 +2,9 @@ import { Linking, Pressable, Text, View } from 'react-native';
 
 import type { ChatMessage } from '@/domain/chat/apis/chat.dto';
 import AttachmentView from '@/domain/chat/components/AttachmentView';
+import LinkPreviewCard from '@/domain/chat/components/LinkPreviewCard';
 import ReplyQuote from '@/domain/chat/components/ReplyQuote';
-import { isHttpUrl, splitLinks } from '@/utils/links';
+import { isHttpUrl, previewLink, splitLinks } from '@/utils/links';
 import { isEdited } from '@/utils/messages';
 import { parseServerDate, relativeTime } from '@/utils/relativeTime';
 import type { TimeDict } from '@/utils/relativeTime';
@@ -66,6 +67,7 @@ export default function MessageBubble({
       : 'text-content dark:text-content-dark';
 
   const parts = message.deleted || files ? [] : splitLinks(text);
+  const previewUrl = !message.deleted && message.type === 'TEXT' ? previewLink(message.metadata, text) : null;
   const links = parts.filter((part) => part.kind === 'link').map((part) => part.value);
   // 말풍선이 하나의 VoiceOver 요소라 안쪽 인용·링크는 따로 닿지 않는다: 말풍선의 동작으로 연다
   const a11yActions = [
@@ -85,6 +87,55 @@ export default function MessageBubble({
     else if (actionName.startsWith('link-')) openLink(links[Number(actionName.slice(5))]);
   };
 
+  const bubble = (
+    <Pressable
+      className={cx(
+        'min-w-0 shrink',
+        files
+          ? 'gap-1'
+          : [
+              'rounded-bubble px-4 py-2.5',
+              message.deleted || !mine ? 'bg-bubble-in dark:bg-bubble-in-dark' : 'bg-accent dark:bg-accent-dark',
+              tail && (mine ? 'rounded-br-[4px]' : 'rounded-tl-[4px]'),
+            ],
+      )}
+      // 파일 말풍선은 묶지 않는다: 사진·파일 행이 각자 열기/공유와 길게 누르기 동작을 가진 VoiceOver 요소가 된다
+      accessible={files ? false : undefined}
+      disabled={!hasActions}
+      accessibilityHint={hasActions ? t('chat.messageActions') : undefined}
+      accessibilityActions={!files && a11yActions.length > 0 ? a11yActions : undefined}
+      onAccessibilityAction={(e) => handleAccessibilityAction(e.nativeEvent.actionName)}
+      onLongPress={() => onActions(message)}
+    >
+      {reply && <ReplyQuote reply={reply} mine={mine && !files} onJump={onJump} />}
+      {files ? (
+        <AttachmentView message={message} mine={mine} onLongPress={hasActions ? () => onActions(message) : undefined} />
+      ) : (
+        // 수정되면 새로 그린다: 안쪽 Text(수정됨)가 붙어도 폭을 다시 재지 않아 글이 잘렸다
+        <Text key={message.lastModifiedDate} className={cx('text-sm', textClass)} selectable={false}>
+          {message.deleted
+            ? text
+            : parts.map((part, i) =>
+                part.kind === 'link' ? (
+                  <Text
+                    key={i}
+                    className="underline"
+                    accessibilityRole="link"
+                    suppressHighlighting={false}
+                    onPress={() => openLink(part.value)}
+                  >
+                    {part.value}
+                  </Text>
+                ) : (
+                  part.value
+                ),
+              )}
+          {edited && <Text className={cx('text-xs', !mine && 'opacity-70')}>{` ${t('chat.edited')}`}</Text>}
+        </Text>
+      )}
+    </Pressable>
+  );
+
   return (
     <View
       className={cx(
@@ -93,66 +144,25 @@ export default function MessageBubble({
         message.pending && 'opacity-60',
       )}
     >
-      <Pressable
-        className={cx(
-          'min-w-0 shrink',
-          files
-            ? 'gap-1'
-            : [
-                'rounded-bubble px-4 py-2.5',
-                message.deleted || !mine ? 'bg-bubble-in dark:bg-bubble-in-dark' : 'bg-accent dark:bg-accent-dark',
-                tail && (mine ? 'rounded-br-[4px]' : 'rounded-tl-[4px]'),
-              ],
-        )}
-        // 파일 말풍선은 묶지 않는다: 사진·파일 행이 각자 열기/공유와 길게 누르기 동작을 가진 VoiceOver 요소가 된다
-        accessible={files ? false : undefined}
-        disabled={!hasActions}
-        accessibilityHint={hasActions ? t('chat.messageActions') : undefined}
-        accessibilityActions={!files && a11yActions.length > 0 ? a11yActions : undefined}
-        onAccessibilityAction={(e) => handleAccessibilityAction(e.nativeEvent.actionName)}
-        onLongPress={() => onActions(message)}
-      >
-        {reply && <ReplyQuote reply={reply} mine={mine && !files} onJump={onJump} />}
-        {files ? (
-          <AttachmentView
-            message={message}
-            mine={mine}
-            onLongPress={hasActions ? () => onActions(message) : undefined}
-          />
-        ) : (
-          // 수정되면 새로 그린다: 안쪽 Text(수정됨)가 붙어도 폭을 다시 재지 않아 글이 잘렸다
-          <Text key={message.lastModifiedDate} className={cx('text-sm leading-5', textClass)} selectable={false}>
-            {message.deleted
-              ? text
-              : parts.map((part, i) =>
-                  part.kind === 'link' ? (
-                    <Text
-                      key={i}
-                      className="underline"
-                      accessibilityRole="link"
-                      suppressHighlighting={false}
-                      onPress={() => openLink(part.value)}
-                    >
-                      {part.value}
-                    </Text>
-                  ) : (
-                    part.value
-                  ),
-                )}
-            {edited && <Text className={cx('text-xs', !mine && 'opacity-70')}>{` ${t('chat.edited')}`}</Text>}
-          </Text>
-        )}
-      </Pressable>
+      {previewUrl ? (
+        // 카드는 말풍선 바로 아래: 안 읽은 수·시간은 둘을 묶은 열 옆에 그대로 남는다
+        <View className={cx('min-w-0 shrink gap-1', mine ? 'items-end' : 'items-start')}>
+          {bubble}
+          <LinkPreviewCard key={previewUrl} url={previewUrl} pending={message.pending} onOpen={openLink} />
+        </View>
+      ) : (
+        bubble
+      )}
       {message.failed ? (
         <View className={cx('flex-none', mine ? 'items-end' : 'items-start')}>
-          <Text className="text-error dark:text-error-dark text-xs leading-4">{t('chat.sendFailed')}</Text>
+          <Text className="text-error dark:text-error-dark text-xs">{t('chat.sendFailed')}</Text>
           <Pressable
             className="active:opacity-60"
             hitSlop={14}
             accessibilityRole="button"
             onPress={() => onRetry(message)}
           >
-            <Text className="text-content dark:text-content-dark text-xs leading-4 font-semibold underline">
+            <Text className="text-content dark:text-content-dark text-xs font-semibold underline">
               {t('chat.retry')}
             </Text>
           </Pressable>
@@ -163,7 +173,7 @@ export default function MessageBubble({
           <View className={cx('min-w-3.5 flex-none', mine ? 'items-end' : 'items-start')}>
             {unread > 0 && (
               <Text
-                className="text-content dark:text-content-dark text-xs leading-4 font-semibold tabular-nums"
+                className="text-content dark:text-content-dark text-xs font-semibold tabular-nums"
                 accessibilityLabel={t('chat.unreadBy', { count: unread })}
               >
                 {unread}
@@ -172,7 +182,7 @@ export default function MessageBubble({
             {showTime && (
               <Text
                 className={cx(
-                  'text-xs leading-4 tabular-nums',
+                  'text-xs tabular-nums',
                   message.pending ? 'text-content dark:text-content-dark' : 'text-muted dark:text-muted-dark',
                 )}
               >

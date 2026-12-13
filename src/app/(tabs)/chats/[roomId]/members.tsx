@@ -61,7 +61,7 @@ function MemberRow({ member, kickable, onKick }: Readonly<MemberRowProps>) {
               <View className="bg-bubble-in dark:bg-bubble-in-dark h-3 w-20 rounded" />
             )}
             {member.owner && (
-              <Text className="bg-accent-muted dark:bg-accent-muted-dark text-content dark:text-content-dark rounded-element px-1.5 py-px text-[11px] font-medium">
+              <Text className="bg-accent-muted dark:bg-accent-muted-dark text-content dark:text-content-dark rounded-element px-1.5 py-px text-xs font-medium">
                 {t('chat.owner')}
               </Text>
             )}

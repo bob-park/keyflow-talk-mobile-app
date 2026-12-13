@@ -8,6 +8,7 @@ import {
   canDelete,
   canEdit,
   compareMessageId,
+  countNewSince,
   firstUnreadId,
   isCatchUp,
   isEdited,
@@ -363,4 +364,16 @@ void test('withMessageNulls fills each attachment: messageId from the message, n
   assert.equal(a2.messageId, '9');
   assert.equal(a2.message, null);
   assert.equal(a2.downloadUrl, 'https://s3/x');
+});
+
+void test('countNewSince counts others’ messages after the anchor', () => {
+  const ms = [
+    msg('01', { senderId: 'a' }),
+    msg('02', { senderId: 'me' }),
+    msg('03', { senderId: 'b' }),
+    msg('04', { senderId: 'b' }),
+  ];
+  assert.equal(countNewSince(ms, '01', 'me'), 2);
+  assert.equal(countNewSince(ms, '04', 'me'), 0);
+  assert.equal(countNewSince(ms, null, 'me'), 0);
 });

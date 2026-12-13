@@ -31,6 +31,8 @@ export default function UserAvatar({ userUniqueId, name, size = 40 }: Readonly<U
         <Text
           className="text-content dark:text-content-dark font-semibold"
           style={{ fontSize: size * 0.42 }}
+          // 원 안에 맞춘 크기라 앱·OS 글자 크기 설정을 따르지 않는다
+          allowFontScaling={false}
           accessible={false}
         >
           {initial}

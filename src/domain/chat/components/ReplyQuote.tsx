@@ -63,7 +63,7 @@ export default function ReplyQuote({ reply, mine, onJump }: Readonly<ReplyQuoteP
       >
         <Text
           className={cx(
-            'text-xs leading-4 font-semibold',
+            'text-xs font-semibold',
             mine ? 'text-on-accent dark:text-on-accent-dark' : 'text-content dark:text-content-dark',
           )}
           numberOfLines={1}
@@ -72,7 +72,7 @@ export default function ReplyQuote({ reply, mine, onJump }: Readonly<ReplyQuoteP
         </Text>
         <Text
           className={cx(
-            'text-xs leading-4',
+            'text-xs',
             mine ? 'text-on-accent dark:text-on-accent-dark' : 'text-content dark:text-content-dark opacity-80',
           )}
           numberOfLines={1}

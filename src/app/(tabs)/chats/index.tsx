@@ -88,8 +88,9 @@ export default function Chats() {
     if (openRowRef.current === row) openRowRef.current = null;
   };
 
+  // 빠르게 두 번 눌러도 같은 방은 스택에 하나만 남긴다
   const handleOpenRoom = (view: RoomView) =>
-    router.push({ pathname: '/chats/[roomId]', params: { roomId: view.room.id } });
+    router.push({ pathname: '/chats/[roomId]', params: { roomId: view.room.id } }, { dangerouslySingular: true });
 
   const renderEmpty = () => {
     if (isLoading) return <ActivityIndicator className="mt-10" />;

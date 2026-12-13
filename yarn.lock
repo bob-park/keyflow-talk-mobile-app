@@ -6350,6 +6350,17 @@ __metadata:
   languageName: node
   linkType: hard
 
+"expo-video@npm:~58.0.14":
+  version: 58.0.14
+  resolution: "expo-video@npm:58.0.14"
+  peerDependencies:
+    expo: "*"
+    react: "*"
+    react-native: "*"
+  checksum: 10c0/479c554dd4fa7fc408226935d5fed0e5a5a751fe2c3a8becca6b95b74bbaf22098f3dc93038f36a2e9a6278b1ef8819833123db7ab45fd28de11c69bf6f37281
+  languageName: node
+  linkType: hard
+
 "expo-web-browser@npm:~58.1.0":
   version: 58.1.0
   resolution: "expo-web-browser@npm:58.1.0"
@@ -7609,6 +7620,7 @@ __metadata:
     expo-status-bar: "npm:~58.0.5"
     expo-symbols: "npm:~58.0.5"
     expo-system-ui: "npm:~58.0.7"
+    expo-video: "npm:~58.0.14"
     expo-web-browser: "npm:~58.1.0"
     i18next: "npm:^27.2.4"
     immer: "npm:^11.2.10"

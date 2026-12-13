@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { ActivityIndicator, Alert, Pressable, Text, View } from 'react-native';
 import type { NativeScrollEvent, NativeSyntheticEvent } from 'react-native';
-import { useReducedMotion } from 'react-native-reanimated';
+import Animated, { FadeIn, FadeOut, useReducedMotion } from 'react-native-reanimated';
 
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 
@@ -13,14 +13,16 @@ import TypingIndicator from '@/domain/chat/components/TypingIndicator';
 import { useSendFiles, useUploadStates } from '@/domain/chat/queries/attachments';
 import { membersQuery, membersQueryKey, useMarkRead } from '@/domain/chat/queries/members';
 import { useMessages, useSendAttempts, useSendMessage } from '@/domain/chat/queries/messages';
+import Icon from '@/shared/components/icons/Icon';
 import SectionHead from '@/shared/components/section/SectionHead';
+import useIconColors from '@/shared/hooks/useIconColors';
 import useTimeDict from '@/shared/hooks/useTimeDict';
 import { useStore } from '@/shared/store/rootStore';
 import { markUploads } from '@/utils/attachments';
 import { dayDividerLabel } from '@/utils/dayDivider';
 import { groupMessages, messageRows } from '@/utils/groupMessages';
 import type { MessageRow } from '@/utils/groupMessages';
-import { compareMessageId, firstUnreadId, lastReadLoaded, withDrafts } from '@/utils/messages';
+import { compareMessageId, countNewSince, firstUnreadId, lastReadLoaded, withDrafts } from '@/utils/messages';
 import { roomsIn } from '@/utils/rooms';
 import type { RoomPages } from '@/utils/rooms';
 
@@ -66,6 +68,7 @@ export default function MessageList({ roomId, onActions }: Readonly<MessageListP
   const reduceMotion = useReducedMotion();
   const { t } = useTranslation();
   const time = useTimeDict();
+  const colors = useIconColors();
   const queryClient = useQueryClient();
 
   // queries
@@ -106,6 +109,8 @@ export default function MessageList({ roomId, onActions }: Readonly<MessageListP
   const stickyHeaderIndices = useMemo(() => rows.flatMap((row, i) => (row.kind === 'divider' ? [i] : [])), [rows]);
 
   const newest = ascending[ascending.length - 1];
+  // `seenId` 는 맨 아래를 떠나는 순간 멈춘다: 그 뒤에 온 남의 메시지가 새 메시지다
+  const newCount = atBottom ? 0 : countNewSince(ascending, seenId, myId);
 
   // useEffect
   useEffect(() => {
@@ -154,6 +159,8 @@ export default function MessageList({ roomId, onActions }: Readonly<MessageListP
     }
   };
 
+  const handleScrollToBottom = () => listRef.current?.scrollToEnd({ animated: !reduceMotion });
+
   // 입력 중 줄이 생기거나 커지면 맨 아래를 보던 때만 끝까지 내린다: 이전 메시지를 읽는 중이면 그대로 둔다
   const handleTypingShown = () => {
     if (atBottom) listRef.current?.scrollToEnd({ animated: !reduceMotion });
@@ -198,60 +205,104 @@ export default function MessageList({ roomId, onActions }: Readonly<MessageListP
   }
 
   return (
-    <FlashList<MessageRow>
-      ref={listRef}
-      data={rows}
-      keyExtractor={(row) => row.key}
-      getItemType={(row) => row.kind}
-      stickyHeaderIndices={stickyHeaderIndices}
-      // 좌우 여백은 행마다 준다: 붙은 날짜 구분선은 content 여백 밖에 그려진다
-      renderItem={({ item }) => {
-        if (item.kind === 'divider') {
-          return (
-            <View className="bg-surface dark:bg-surface-dark px-4">
-              <SectionHead label={dayDividerLabel(item.date, time.weekdays)} />
-            </View>
-          );
-        }
-        if (item.kind === 'marker') {
+    <View className="flex-1">
+      <FlashList<MessageRow>
+        ref={listRef}
+        data={rows}
+        keyExtractor={(row) => row.key}
+        getItemType={(row) => row.kind}
+        stickyHeaderIndices={stickyHeaderIndices}
+        // 좌우 여백은 행마다 준다: 붙은 날짜 구분선은 content 여백 밖에 그려진다
+        renderItem={({ item }) => {
+          if (item.kind === 'divider') {
+            return (
+              <View className="bg-surface dark:bg-surface-dark px-4">
+                <SectionHead label={dayDividerLabel(item.date, time.weekdays)} />
+              </View>
+            );
+          }
+          if (item.kind === 'marker') {
+            return (
+              <View className="px-4">
+                <ReadMarker />
+              </View>
+            );
+          }
           return (
             <View className="px-4">
-              <ReadMarker />
+              <MessageGroup
+                group={item.group}
+                now={now}
+                time={time}
+                members={members}
+                onRetry={handleRetry}
+                onJump={handleJump}
+                onActions={onActions}
+              />
             </View>
           );
+        }}
+        extraData={{ now, time, members }}
+        maintainVisibleContentPosition={{ startRenderingFromBottom: true, autoscrollToBottomThreshold: 0.2 }}
+        contentContainerStyle={{ paddingBottom: 8 }}
+        keyboardDismissMode="interactive"
+        keyboardShouldPersistTaps="handled"
+        scrollEventThrottle={100}
+        onScroll={handleScroll}
+        onStartReached={handleStartReached}
+        onStartReachedThreshold={START_THRESHOLD}
+        ListHeaderComponent={isLoadingMore ? <ActivityIndicator className="my-2" /> : null}
+        ListEmptyComponent={
+          <Text className="text-muted dark:text-muted-dark p-6 text-center text-sm">{t('chat.noMessages')}</Text>
         }
-        return (
+        ListFooterComponent={
           <View className="px-4">
-            <MessageGroup
-              group={item.group}
-              now={now}
-              time={time}
-              members={members}
-              onRetry={handleRetry}
-              onJump={handleJump}
-              onActions={onActions}
-            />
+            <TypingIndicator roomId={roomId} onShown={handleTypingShown} />
           </View>
-        );
-      }}
-      extraData={{ now, time, members }}
-      maintainVisibleContentPosition={{ startRenderingFromBottom: true, autoscrollToBottomThreshold: 0.2 }}
-      contentContainerStyle={{ paddingBottom: 8 }}
-      keyboardDismissMode="interactive"
-      keyboardShouldPersistTaps="handled"
-      scrollEventThrottle={100}
-      onScroll={handleScroll}
-      onStartReached={handleStartReached}
-      onStartReachedThreshold={START_THRESHOLD}
-      ListHeaderComponent={isLoadingMore ? <ActivityIndicator className="my-2" /> : null}
-      ListEmptyComponent={
-        <Text className="text-muted dark:text-muted-dark p-6 text-center text-sm">{t('chat.noMessages')}</Text>
-      }
-      ListFooterComponent={
-        <View className="px-4">
-          <TypingIndicator roomId={roomId} onShown={handleTypingShown} />
+        }
+      />
+      {/* 위로 올려 읽는 중일 때만: 새 메시지가 오면 같은 자리에서 알약으로 바뀐다. translate 대신 감싼 줄로 가운데 둔다(글자 배율 변수를 막지 않게) */}
+      {!atBottom && (
+        <View className="absolute inset-x-0 bottom-3 items-center" pointerEvents="box-none">
+          {newCount === 0 ? (
+            <Animated.View
+              key="button"
+              entering={reduceMotion ? undefined : FadeIn}
+              exiting={reduceMotion ? undefined : FadeOut}
+            >
+              <Pressable
+                className="bg-surface dark:bg-surface-dark border-divider dark:border-divider-dark size-9 items-center justify-center rounded-full border active:opacity-70"
+                style={{ boxShadow: '0 2px 6px rgba(0, 0, 0, 0.15)' }}
+                hitSlop={8}
+                accessibilityRole="button"
+                accessibilityLabel={t('chat.scrollToBottom')}
+                onPress={handleScrollToBottom}
+              >
+                <Icon name="chevronDown" color={colors.content} />
+              </Pressable>
+            </Animated.View>
+          ) : (
+            <Animated.View
+              key="pill"
+              entering={reduceMotion ? undefined : FadeIn}
+              exiting={reduceMotion ? undefined : FadeOut}
+            >
+              <Pressable
+                className="bg-accent dark:bg-accent-dark flex-row items-center gap-1 rounded-full px-3 py-1.5 active:opacity-70"
+                style={{ boxShadow: '0 2px 6px rgba(0, 0, 0, 0.15)' }}
+                hitSlop={8}
+                accessibilityRole="button"
+                onPress={handleScrollToBottom}
+              >
+                <Text className="text-on-accent dark:text-on-accent-dark text-xs font-semibold">
+                  {t('chat.newMessages', { count: newCount })}
+                </Text>
+                <Icon name="chevronDown" size={14} color={colors.onAccent} />
+              </Pressable>
+            </Animated.View>
+          )}
         </View>
-      }
-    />
+      )}
+    </View>
   );
 }

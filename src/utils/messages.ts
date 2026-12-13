@@ -16,6 +16,12 @@ export function compareMessageId(a: string, b: string): number {
   return x === y ? 0 : x > y ? 1 : -1;
 }
 
+/** Others' messages newer than `anchorId` (`msgs` ascending): the "new messages" count while scrolled up. */
+export function countNewSince(msgs: ChatMessage[], anchorId: string | null, myId: string): number {
+  if (anchorId === null) return 0;
+  return msgs.filter((m) => m.senderId !== myId && compareMessageId(m.id, anchorId) > 0).length;
+}
+
 /** How many pages a room may load on opening to reach the last read message, for the read marker. */
 export const READ_MARKER_MAX_PAGES = 10;
 

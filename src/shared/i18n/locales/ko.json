@@ -18,6 +18,8 @@
     "emptyRooms": "첫 대화방을 만들어 보세요.",
     "noMatches": "검색과 일치하는 대화방이 없어요.",
     "noMessages": "아직 메시지가 없어요",
+    "scrollToBottom": "맨 아래로",
+    "newMessages_other": "새 메시지 {{count}}개",
     "deletedMessage": "삭제된 메시지예요",
     "attachment": "(파일)",
     "unread": "안 읽은 메시지 {{n}}개",

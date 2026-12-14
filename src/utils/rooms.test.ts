@@ -18,6 +18,7 @@ import {
   roomListRows,
   roomTitleError,
   roomsIn,
+  toastsMessage,
   unreadBadge,
 } from './rooms.ts';
 import type { RoomPages, RoomView } from './rooms.ts';
@@ -261,4 +262,15 @@ void test('roomListRows groups pinned rooms first under headers, each group by l
   assert.deepEqual(kinds(['a', 'b', 'c', 'd']), ['#pinned', 'b', 'c', 'a', 'd']);
   // A search result: no headers, no pinned-first order.
   assert.deepEqual(kinds(['a', 'd'], false), ['b', 'c', 'a', 'd']);
+});
+
+void test('toastsMessage: a new message from someone else in a room that is neither open nor muted', () => {
+  const r = room('a', '2026-11-08T09:00:00', { lastMessage: msg('5', 'u2') });
+  assert.equal(toastsMessage(r, msg('6', 'u2'), 'me', null, false), true);
+  assert.equal(toastsMessage(r, msg('6', 'u2'), 'me', 'b', false), true); // 다른 방이 열려 있음
+  assert.equal(toastsMessage(r, msg('6', 'me'), 'me', null, false), false); // 내 메시지
+  assert.equal(toastsMessage(r, msg('5', 'u2'), 'me', null, false), false); // 수정·삭제 되울림, 두 번째 도착
+  assert.equal(toastsMessage(r, msg('6', 'u2'), 'me', 'a', false), false); // 열어 둔 방
+  assert.equal(toastsMessage(r, msg('6', 'u2'), 'me', null, true), false); // 음소거
+  assert.equal(toastsMessage(undefined, msg('6', 'u2'), 'me', null, false), false); // 목록에 없는 방
 });

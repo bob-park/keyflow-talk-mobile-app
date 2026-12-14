@@ -185,8 +185,8 @@ export function bumpsUnread(room: ChatRoom | undefined, message: ChatMessage, my
 }
 
 /**
- * Whether a realtime message is announced in a toast: one that bumps unread (someone else's, new, in a listed room),
- * in a room that is neither on screen nor muted. A message that arrives twice (room topic and user queue) is new only
+ * Whether a realtime message is announced in a toast: a person's that bumps unread (someone else's, new, in a listed
+ * room), in a room that is neither on screen nor muted. A message that arrives twice (room topic and user queue) is new only
  * the first time. Ask before `patchLastMessage`, as `bumpsUnread`.
  */
 export function toastsMessage(
@@ -196,7 +196,7 @@ export function toastsMessage(
   openRoomId: string | null,
   muted: boolean,
 ): boolean {
-  return bumpsUnread(room, message, myId) && room?.id !== openRoomId && !muted;
+  return message.senderId !== null && bumpsUnread(room, message, myId) && room?.id !== openRoomId && !muted;
 }
 
 export function roomTitleError(title: string): 'required' | 'tooLong' | null {

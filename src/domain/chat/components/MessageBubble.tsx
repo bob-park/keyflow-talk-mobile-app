@@ -59,7 +59,9 @@ export default function MessageBubble({
   // 글(메시지와 그 수정본)마다 따로: 재활용된 줄이나 수정된 글은 처음부터 다시 잰다
   const textKey = `${message.id}:${message.lastModifiedDate}`;
   const [foldState, setFoldState] = useState({ key: textKey, overflows: false, expanded: false });
-  const fold = foldState.key === textKey ? foldState : { key: textKey, overflows: false, expanded: false };
+  const measured = foldState.key === textKey ? foldState : { key: textKey, overflows: false, expanded: false };
+  // 삭제된 메시지는 접지 않는다: 삭제는 `lastModifiedDate` 를 그대로 둘 수 있어 잰 값이 남는다
+  const fold = message.deleted ? { ...measured, overflows: false } : measured;
 
   // hooks
   const { t } = useTranslation();

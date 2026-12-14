@@ -273,4 +273,5 @@ void test('toastsMessage: a new message from someone else in a room that is neit
   assert.equal(toastsMessage(r, msg('6', 'u2'), 'me', 'a', false), false); // 열어 둔 방
   assert.equal(toastsMessage(r, msg('6', 'u2'), 'me', null, true), false); // 음소거
   assert.equal(toastsMessage(undefined, msg('6', 'u2'), 'me', null, false), false); // 목록에 없는 방
+  assert.equal(toastsMessage(r, { ...msg('6', 'u2'), senderId: null }, 'me', null, false), false); // 시스템 메시지
 });

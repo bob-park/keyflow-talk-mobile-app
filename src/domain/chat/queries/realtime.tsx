@@ -123,7 +123,12 @@ export default function useChatEvents() {
         const partner = partnerId ? queryClient.getQueryData(userSummaryQuery(partnerId).queryKey) : undefined;
         showToast({
           title: roomDisplayTitle(room.title, userinfo?.name ?? null, partner?.username),
-          description: message.type === 'FILE' ? t('chat.attachment') : (message.contents ?? ''),
+          // ponytail: 토스트 글에 줄 수 제한이 없어 긴 메시지가 화면을 덮는다; 한 줄로 펴고 100자에서 자른다.
+          // `selectedToast` 에 numberOfLines 를 두면 이 줄은 필요 없다
+          description:
+            message.type === 'FILE'
+              ? t('chat.attachment')
+              : (message.contents ?? '').replace(/\s+/g, ' ').slice(0, 100),
           onPress: () =>
             router.push({ pathname: '/chats/[roomId]', params: { roomId } }, { dangerouslySingular: true }),
         });

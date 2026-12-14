@@ -14,3 +14,9 @@ export function pushRoomId(data: unknown): string | null {
   if (typeof redirect !== 'string') return null;
   return /^\/chats\/([^/?#]+)$/.exec(redirect)?.[1] ?? null;
 }
+
+/** My total unread count on the chats tab: hidden at 0, `300+` above the icon badge's cap. */
+export function tabBadgeCount(count: number | undefined): string | null {
+  if (count === undefined || !Number.isFinite(count) || count <= 0) return null;
+  return count > BADGE_MAX ? `${BADGE_MAX}+` : String(count);
+}

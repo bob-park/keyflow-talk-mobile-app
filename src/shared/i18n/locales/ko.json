@@ -16,6 +16,7 @@
     "searchRooms": "대화방 검색",
     "newRoom": "새 대화방",
     "emptyRooms": "첫 대화방을 만들어 보세요.",
+    "noRoomSelected": "대화방을 골라 대화를 시작해 보세요.",
     "noMatches": "검색과 일치하는 대화방이 없어요.",
     "noMessages": "아직 메시지가 없어요",
     "scrollToBottom": "맨 아래로",

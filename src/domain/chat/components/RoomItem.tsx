@@ -28,6 +28,8 @@ interface RoomItemProps {
   onSwipeOpen: (row: SwipeableMethods) => void;
   /** 밀어 연 버튼이 닫혔을 때 */
   onSwipeClose: (row: SwipeableMethods) => void;
+  /** 넓은 화면에서 오른쪽에 열려 있는 방 */
+  selected?: boolean;
 }
 
 /**
@@ -42,6 +44,7 @@ export default function RoomItem({
   onLongPress,
   onSwipeOpen,
   onSwipeClose,
+  selected = false,
 }: Readonly<RoomItemProps>) {
   // ref
   const rowRef = useRef<SwipeableMethods>(null);
@@ -149,8 +152,12 @@ export default function RoomItem({
       {/* 누를 때 흐려지는 건 안쪽만: 바깥 배경은 불투명하게 남아 뒤의 버튼 영역을 가린다 */}
       <View className="bg-body dark:bg-body-dark">
         <Pressable
-          className="flex-row items-center gap-2.5 px-4 py-3 active:opacity-60"
+          className={cx(
+            'flex-row items-center gap-2.5 px-4 py-3 active:opacity-60',
+            selected && 'bg-content/5 dark:bg-content-dark/10',
+          )}
           accessibilityRole="button"
+          accessibilityState={{ selected }}
           accessibilityLabel={label}
           accessibilityActions={actions}
           onAccessibilityAction={(e) => handleAction(e.nativeEvent.actionName)}

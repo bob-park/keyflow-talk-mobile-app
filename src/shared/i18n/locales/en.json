@@ -16,6 +16,7 @@
     "searchRooms": "Search rooms",
     "newRoom": "New room",
     "emptyRooms": "Create your first room.",
+    "noRoomSelected": "Pick a room to start chatting.",
     "noMatches": "No rooms match your search.",
     "noMessages": "No messages yet",
     "scrollToBottom": "Scroll to bottom",

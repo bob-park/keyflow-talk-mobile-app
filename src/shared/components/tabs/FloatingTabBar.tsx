@@ -13,6 +13,7 @@ import { GlassView, isLiquidGlassAvailable } from 'expo-glass-effect';
 import type { BottomTabBarProps } from 'expo-router/js-tabs';
 import { getFocusedRouteNameFromRoute } from 'expo-router/react-navigation';
 
+import useWideLayout from '@/shared/hooks/useWideLayout';
 import { BASE } from '@/utils/fontScale';
 
 import cx from 'classnames';
@@ -50,6 +51,7 @@ export default function FloatingTabBar({
   const { colorScheme } = useColorScheme();
   const { width } = useWindowDimensions();
   const { t } = useTranslation();
+  const wide = useWideLayout();
 
   // 탭이 많아도 화면 밖으로 나가지 않게, 좁은 화면에서는 탭 너비를 줄인다
   const count = state.routes.length;
@@ -146,6 +148,8 @@ export default function FloatingTabBar({
   // 탭 안 stack 의 첫 화면에서만 보인다: 대화방·새 방·초대·멤버·이미지 보기에서는 숨긴다
   const nested = getFocusedRouteNameFromRoute(state.routes[state.index]);
   if (nested !== undefined && nested !== 'index') return null;
+  // 넓은 화면은 사이드바가 탭을 대신한다
+  if (wide) return null;
 
   // 탭 이름은 글자 크기가 고정이다: 앱 설정은 기준 크기로 되돌리고, OS 글자 크기는 label 의 allowFontScaling={false} 로 막는다
   return (

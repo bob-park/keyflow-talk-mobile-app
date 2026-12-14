@@ -150,6 +150,7 @@
     "inviteFailed": "The room was created, but {{names}} couldn't be invited."
   },
   "settings": {
+    "accountMenu": "Account",
     "theme": "Theme",
     "themeSystem": "System",
     "themeLight": "Light",

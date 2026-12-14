@@ -1,7 +1,9 @@
+import WideShell from '@/domain/chat/components/WideShell';
 import { useIconBadge } from '@/domain/chat/queries/members';
 import useChatEvents from '@/domain/chat/queries/realtime';
 import usePushRedirect from '@/domain/notifications/hooks/usePushRedirect';
 import JsTabs from '@/shared/components/tabs/JsTabs';
+import useWideLayout from '@/shared/hooks/useWideLayout';
 import { tabBadgeCount } from '@/utils/push';
 
 export default function TabLayout() {
@@ -9,6 +11,11 @@ export default function TabLayout() {
   useChatEvents();
   const unread = useIconBadge();
   usePushRedirect();
+  const wide = useWideLayout();
 
-  return <JsTabs chatsBadge={tabBadgeCount(unread)} />;
+  return (
+    <WideShell wide={wide}>
+      <JsTabs chatsBadge={tabBadgeCount(unread)} />
+    </WideShell>
+  );
 }

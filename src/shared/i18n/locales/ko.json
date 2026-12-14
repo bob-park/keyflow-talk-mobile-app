@@ -146,6 +146,7 @@
     "inviteFailed": "대화방은 만들었지만 {{names}} 님을 초대하지 못했어요."
   },
   "settings": {
+    "accountMenu": "내 계정",
     "theme": "테마",
     "themeSystem": "시스템",
     "themeLight": "라이트",

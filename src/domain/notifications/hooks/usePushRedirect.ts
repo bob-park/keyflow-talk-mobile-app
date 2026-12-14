@@ -1,7 +1,7 @@
-import { useEffect, useRef } from 'react';
+import { useEffect } from 'react';
 
 import * as Notifications from 'expo-notifications';
-import { useRouter, useSegments } from 'expo-router';
+import { useRouter } from 'expo-router';
 
 import { openRoom } from '@/domain/chat/navigation';
 import { pushRoomId } from '@/utils/push';
@@ -10,12 +10,6 @@ import { pushRoomId } from '@/utils/push';
 export default function usePushRedirect() {
   // hooks
   const router = useRouter();
-  const segments: string[] = useSegments();
-
-  // ref
-  // The listener is set up once; it reads the screen as of each tap.
-  const segmentsRef = useRef(segments);
-  segmentsRef.current = segments;
 
   // useEffect
   useEffect(() => {
@@ -23,7 +17,7 @@ export default function usePushRedirect() {
       if (response?.actionIdentifier !== Notifications.DEFAULT_ACTION_IDENTIFIER) return;
       const roomId = pushRoomId(response.notification.request.content.data);
       if (!roomId) return;
-      openRoom(router, roomId, segmentsRef.current);
+      openRoom(router, roomId);
       // A later mount (sign out and back in) must not open it again.
       Notifications.clearLastNotificationResponse();
     };

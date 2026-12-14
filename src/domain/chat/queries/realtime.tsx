@@ -2,7 +2,7 @@ import { useContext, useEffect, useRef, useState } from 'react';
 
 import { AppState, type AppStateStatus } from 'react-native';
 
-import { useRouter, useSegments } from 'expo-router';
+import { useRouter } from 'expo-router';
 
 import { useQueryClient } from '@tanstack/react-query';
 
@@ -69,15 +69,14 @@ export default function useChatEvents() {
   // hooks
   const queryClient = useQueryClient();
   const router = useRouter();
-  const segments: string[] = useSegments();
   const { t } = useTranslation();
 
   // ref
   // The handlers below are set up once; they read my id as of each event.
   const myIdRef = useRef(myId);
   myIdRef.current = myId;
-  const toastRef = useRef({ showToast, router, t, segments });
-  toastRef.current = { showToast, router, t, segments };
+  const toastRef = useRef({ showToast, router, t });
+  toastRef.current = { showToast, router, t };
 
   // state
   const [socket] = useState(() =>
@@ -130,7 +129,7 @@ export default function useChatEvents() {
         showToast({
           title: roomDisplayTitle(room.title, userinfo?.name ?? null, partner?.username),
           description: message.type === 'FILE' ? t('chat.attachment') : (message.contents ?? ''),
-          onPress: () => openRoom(toastRef.current.router, roomId, toastRef.current.segments),
+          onPress: () => openRoom(toastRef.current.router, roomId),
         });
       }
       // After the apply, and joining a rooms read it has just restarted, so one message costs one request.

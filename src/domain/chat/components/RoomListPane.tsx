@@ -71,6 +71,7 @@ export default function RoomListPane() {
   const windowSize = useWindowDimensions();
   const windowed = wide && isWindowed(windowSize, Dimensions.get('screen'));
   const segments: string[] = useSegments();
+  const chatsShown = wide && segments.includes('chats');
 
   // queries
   const { rooms, isLoading, error, hasMore, isLoadingMore, loadMore, refresh } = useRooms(title);
@@ -123,7 +124,7 @@ export default function RoomListPane() {
     } else if (view.room.id === selectedRoomId && segments.includes('chats')) {
       router.dismissTo('/chats');
     } else {
-      openRoom(router, view.room.id, segments);
+      openRoom(router, view.room.id);
     }
   };
 
@@ -211,7 +212,8 @@ export default function RoomListPane() {
             <RoomItem
               key={item.view.room.id}
               view={item.view}
-              selected={wide && item.view.room.id === selectedRoomId}
+              // 설정을 보는 동안에는 열린 방을 표시하지 않는다: 오른쪽에 보이는 것이 그 방이 아니다
+              selected={chatsShown && item.view.room.id === selectedRoomId}
               now={now}
               time={time}
               onPress={handleOpenRoom}
@@ -221,7 +223,7 @@ export default function RoomListPane() {
             />
           )
         }
-        extraData={{ now, time, selectedRoomId, wide }}
+        extraData={{ now, time, selectedRoomId, chatsShown }}
         // 줄을 밀면 드러나는 버튼 영역이 화면 끝까지 닿게 좌우 여백은 각 줄이 갖는다
         contentContainerStyle={{ paddingBottom: tabBarSpace }}
         keyboardDismissMode="on-drag"

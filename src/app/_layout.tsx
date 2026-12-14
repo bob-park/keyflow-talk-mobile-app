@@ -8,6 +8,7 @@ import { DarkTheme, DefaultTheme, ThemeProvider as NavigationThemeProvider, Stac
 import { StatusBar } from 'expo-status-bar';
 
 import '@/app/global.css';
+import usePhonePortraitLock from '@/shared/hooks/usePhonePortraitLock';
 import AnimateAppLoader from '@/shared/loaders/app/AnimateAppLoader';
 import AuthProvider, { AuthContext } from '@/shared/providers/auth/AuthProvider';
 import I18nProvider from '@/shared/providers/i18n/I18nProvider';
@@ -28,6 +29,7 @@ const RootStackLayout = () => {
   // hooks
   const { colorScheme } = useColorScheme();
   const insets = useSafeAreaInsets();
+  usePhonePortraitLock();
 
   const isDark = colorScheme === 'dark';
   // 모든 (중첩) 스택의 화면 배경이 이 테마를 칠한다. 없으면 react-navigation 기본(밝은) 테마가 깔린다

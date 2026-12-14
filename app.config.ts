@@ -7,7 +7,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   name: 'KeyFlow Talk',
   slug: 'keyflow-talk',
   version,
-  orientation: 'portrait',
+  // Tablets rotate; phones stay portrait (iOS below, Android in usePhonePortraitLock).
+  orientation: 'default',
   icon: './assets/images/icon.png',
   scheme: 'com.malgn.keyflow-talk',
   userInterfaceStyle: 'automatic',
@@ -18,6 +19,13 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     infoPlist: {
       ITSAppUsesNonExemptEncryption: false,
       UIBackgroundModes: ['remote-notification'],
+      UISupportedInterfaceOrientations: ['UIInterfaceOrientationPortrait'],
+      'UISupportedInterfaceOrientations~ipad': [
+        'UIInterfaceOrientationPortrait',
+        'UIInterfaceOrientationPortraitUpsideDown',
+        'UIInterfaceOrientationLandscapeLeft',
+        'UIInterfaceOrientationLandscapeRight',
+      ],
     },
   },
   android: {

@@ -29,8 +29,11 @@ export const unreadQueryKey = (roomId: string) => ['chat', 'unread', roomId];
 /** My unread count across all rooms: under the `['chat', 'unread']` prefix, so a socket catch-up reloads it too. */
 export const myUnreadQueryKey = ['chat', 'unread', 'me'];
 
-/** Mount once, in the signed-in area: keeps the app icon badge at my total unread count. Unmounting is sign-out. */
-export function useIconBadge() {
+/**
+ * Mount once, in the signed-in area: keeps the app icon badge at my total unread count, and returns that count for the
+ * chats tab. Unmounting is sign-out.
+ */
+export function useIconBadge(): number | undefined {
   // queries
   const { data } = useQuery({ queryKey: myUnreadQueryKey, queryFn: getMyUnread, refetchOnWindowFocus: true });
 
@@ -46,6 +49,7 @@ export function useIconBadge() {
     },
     [],
   );
+  return data;
 }
 
 export function membersQuery(roomId: string) {

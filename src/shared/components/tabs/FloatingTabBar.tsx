@@ -17,6 +17,7 @@ import { BASE } from '@/utils/fontScale';
 
 import cx from 'classnames';
 import { VariableContextProvider, useColorScheme } from 'nativewind';
+import { useTranslation } from 'react-i18next';
 
 const MAX_ITEM_WIDTH = 112;
 // 탭 바 양옆에 남기는 화면 여백
@@ -48,6 +49,7 @@ export default function FloatingTabBar({
   // hooks
   const { colorScheme } = useColorScheme();
   const { width } = useWindowDimensions();
+  const { t } = useTranslation();
 
   // 탭이 많아도 화면 밖으로 나가지 않게, 좁은 화면에서는 탭 너비를 줄인다
   const count = state.routes.length;
@@ -195,6 +197,7 @@ export default function FloatingTabBar({
               const { options } = descriptors[route.key];
               const focused = state.index === index;
               const color = focused ? (isDark ? '#f1f1f1' : '#1b1b1b') : isDark ? '#a6a6a6' : '#656565';
+              const badge = options.tabBarBadge === undefined ? null : String(options.tabBarBadge);
 
               return (
                 <TouchableOpacity
@@ -203,10 +206,27 @@ export default function FloatingTabBar({
                   style={{ width: itemWidth, minHeight: ITEM_HEIGHT }}
                   accessibilityRole="tab"
                   accessibilityState={{ selected: focused }}
-                  accessibilityLabel={options.title}
+                  accessibilityLabel={badge ? `${options.title}, ${t('chat.unread', { n: badge })}` : options.title}
                   onPress={() => handleSelect(index)}
                 >
-                  {options.tabBarIcon?.({ focused, color, size: 24 })}
+                  <View>
+                    {options.tabBarIcon?.({ focused, color, size: 24 })}
+                    {badge && (
+                      // 아이콘 오른쪽 위에 걸친다. 둘레는 탭 바 바탕색으로 둘러 아이콘과 떨어져 보이게 한다
+                      <View
+                        className="bg-error dark:bg-error-dark absolute h-[18px] min-w-[18px] items-center justify-center rounded-full px-[5px]"
+                        style={{ top: -6, left: 14, borderWidth: 2, borderColor: isDark ? '#262626' : '#ffffff' }}
+                      >
+                        <Text
+                          className="text-on-error dark:text-on-error-dark text-[11px] font-bold"
+                          numberOfLines={1}
+                          allowFontScaling={false}
+                        >
+                          {badge}
+                        </Text>
+                      </View>
+                    )}
+                  </View>
                   <Text
                     className={cx('text-xs', focused ? 'font-semibold' : 'font-medium')}
                     style={{ color }}

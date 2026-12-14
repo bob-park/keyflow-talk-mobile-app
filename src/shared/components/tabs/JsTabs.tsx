@@ -7,8 +7,8 @@ import FloatingTabBar from '@/shared/components/tabs/FloatingTabBar';
 import { useColorScheme } from 'nativewind';
 import { useTranslation } from 'react-i18next';
 
-/** 아래에 떠 있는 탭 바를 쓰는 JS 탭. iPhone·iPad·Android 모두 같은 탭을 쓴다. */
-export default function JsTabs() {
+/** 아래에 떠 있는 탭 바를 쓰는 JS 탭. iPhone·iPad·Android 모두 같은 탭을 쓴다. `chatsBadge`: 채팅 탭의 안 읽은 수(없으면 숨김) */
+export default function JsTabs({ chatsBadge }: Readonly<{ chatsBadge?: string | null }>) {
   const { t } = useTranslation();
   const { colorScheme } = useColorScheme();
   const isDark = colorScheme === 'dark';
@@ -28,6 +28,7 @@ export default function JsTabs() {
         name="chats"
         options={{
           title: t('tabs.chats'),
+          tabBarBadge: chatsBadge ?? undefined,
           tabBarIcon: ({ focused, color, size }) => (
             <Ionicons name={focused ? 'chatbubbles' : 'chatbubbles-outline'} size={size} color={color as string} />
           ),

@@ -48,6 +48,8 @@
   --color-warning-text-dark: #eec448;
   --color-error: #c9303a;
   --color-error-dark: #ff705d;
+  --color-on-error: #ffffff;
+  --color-on-error-dark: #111111;
   --color-error-muted: #ffc4be;
   --color-error-muted-dark: #ff98903d;
   --color-error-text: #a81c23;

@@ -10,7 +10,7 @@ export default function RoomEmptyPane() {
   const { t } = useTranslation();
 
   return (
-    <View className="flex-1 items-center justify-center gap-3.5 p-6">
+    <View className="bg-surface dark:bg-surface-dark flex-1 items-center justify-center gap-3.5 p-6">
       <ChatMascot />
       <Text className="text-muted dark:text-muted-dark text-center text-sm">{t('chat.noRoomSelected')}</Text>
     </View>

@@ -20,6 +20,7 @@ import { roomListRows } from '@/utils/rooms';
 import type { RoomRow, RoomView } from '@/utils/rooms';
 
 import { FlashList } from '@shopify/flash-list';
+import cx from 'classnames';
 import { HTTPError } from 'ky';
 import { useColorScheme } from 'nativewind';
 import { useTranslation } from 'react-i18next';
@@ -143,7 +144,8 @@ export default function RoomListPane() {
 
   return (
     <View className="flex-1" style={{ paddingTop: insets.top }}>
-      <View className="flex-row items-center justify-between pr-2 pl-4">
+      {/* 넓은 화면(iPadOS 창)은 왼쪽 위에 창 버튼이 겹친다: 데스크탑의 신호등 자리처럼 제목을 그 옆으로 민다 */}
+      <View className={cx('flex-row items-center justify-between pr-2', wide ? 'pl-[76px]' : 'pl-4')}>
         <Text className="text-content dark:text-content-dark text-xl font-semibold" accessibilityRole="header">
           {t('tabs.chats')}
         </Text>

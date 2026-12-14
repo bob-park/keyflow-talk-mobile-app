@@ -1,5 +1,8 @@
-/** Sidebar (320) + the desktop's minimum conversation width (480) + margins: below this, the phone layout. */
-export const WIDE_MIN = 900;
+/**
+ * Below this, the phone layout. Low enough for unfolded foldables (~880dp), above an 11" iPad in portrait (834): sidebar
+ * (320) + the desktop's minimum conversation width (480) + margins still fit.
+ */
+export const WIDE_MIN = 840;
 
 /** Whether a window this wide gets the desktop-like layout (sidebar + card). Width only, so it follows rotation. */
 export function isWideWidth(width: number): boolean {

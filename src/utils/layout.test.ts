@@ -3,9 +3,11 @@ import { test } from 'node:test';
 
 import { isWideWidth, isWindowed } from './layout.ts';
 
-void test('isWideWidth: 900pt and up is the wide (desktop-like) layout', () => {
-  assert.equal(isWideWidth(899), false);
-  assert.equal(isWideWidth(900), true);
+void test('isWideWidth: 840pt and up is the wide (desktop-like) layout', () => {
+  assert.equal(isWideWidth(839), false);
+  assert.equal(isWideWidth(840), true);
+  // unfolded foldables (~880dp)
+  assert.equal(isWideWidth(882), true);
   // 13" iPad portrait
   assert.equal(isWideWidth(1024), true);
   // iPad mini / 11" portrait

@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** On screens ≥ 900pt wide, show a desktop-like layout: sidebar (room list + profile row) on the left, the active route in a rounded card on the right, members as an in-room side panel; tablets rotate, phones stay portrait.
+**Goal:** On screens ≥ 840pt wide, show a desktop-like layout: sidebar (room list + profile row) on the left, the active route in a rounded card on the right, members as an in-room side panel; tablets rotate, phones stay portrait.
 
 **Architecture:** `(tabs)/_layout.tsx` wraps `JsTabs` in a `WideShell` when wide; routes stay the same, so push/toast/back keep working. The chats list becomes a component shared by the narrow chats index and the sidebar. Inside the card, safe-area insets are zeroed via `SafeAreaInsetsContext.Provider` so screens don't double-pad.
 
@@ -12,7 +12,7 @@
 
 ## Global Constraints
 
-- Wide = `width >= 900` (window width, live). Width only; 13" iPad portrait (1024) is wide.
+- Wide = `width >= 840` (window width, live). Width only; 13" iPad portrait (1024) is wide.
 - Sidebar width 320; card `m-2 ml-0 rounded-container overflow-hidden bg-surface dark:bg-surface-dark`; sidebar on `bg-body dark:bg-body-dark`.
 - Member panel width 300 with a left divider (`border-content/10 dark:border-content-dark/10`).
 - Wide hides the floating tab bar and the room header back button. Narrow is unchanged.
@@ -41,7 +41,7 @@
 - Modify: `src/app/_layout.tsx` (call the lock hook once in `RootStackLayout`)
 
 **Interfaces:**
-- Produces: `WIDE_MIN = 900`, `isWideWidth(width: number): boolean` (`src/utils/layout.ts`); `useWideLayout(): boolean`; `usePhonePortraitLock(): void`.
+- Produces: `WIDE_MIN = 840`, `isWideWidth(width: number): boolean` (`src/utils/layout.ts`); `useWideLayout(): boolean`; `usePhonePortraitLock(): void`.
 
 - [ ] Test `isWideWidth`: `899 → false`, `900 → true`, `1024 → true`, `744 → false`, `834 → false`.
 - [ ] `yarn test` → FAIL; implement; → PASS.

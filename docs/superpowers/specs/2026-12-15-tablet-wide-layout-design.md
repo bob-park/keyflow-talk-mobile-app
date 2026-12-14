@@ -60,8 +60,8 @@ room list on the left, the open conversation on the right — not one phone scre
 
 ## Design (decided)
 
-1. **Wide detection:** `useWideLayout(): boolean` = `useWindowDimensions().width >= 900` (sidebar 320 + desktop's
-   `CHAT_MIN` 480 + margins). Live on rotation/resize. _Builder's call: exact breakpoint if 900 proves wrong._
+1. **Wide detection:** `useWideLayout(): boolean` = `useWindowDimensions().width >= 840` (sidebar 320 + desktop's
+   `CHAT_MIN` 480 + margins). Live on rotation/resize. _Was 900; lowered to 840 (see Decisions log)._
 2. **Orientation:** `orientation: 'default'`.
    - iOS: `ios.infoPlist.UISupportedInterfaceOrientations` = portrait only; `UISupportedInterfaceOrientations~ipad` =
      all four (native, no flash of landscape on iPhone).
@@ -100,6 +100,8 @@ room list on the left, the open conversation on the right — not one phone scre
     keep ‹). Rooms change from the sidebar, as on desktop. Narrow keeps the back button.
 
 ## Decisions log
+
+- 2026-12-15: breakpoint lowered from 900 to 840 so unfolded foldables (~880dp) get the wide layout; 11" iPad portrait (834) stays narrow.
 
 - 2026-12-15: Android tablets included; `expo-screen-orientation` added for the phone lock.
 - 2026-12-15: wide layout hides the room header back button.

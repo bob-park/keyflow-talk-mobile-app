@@ -13,12 +13,14 @@ import MessageActionsSheet from '@/domain/chat/components/MessageActionsSheet';
 import MessageList from '@/domain/chat/components/MessageList';
 import RoomActionsSheet from '@/domain/chat/components/RoomActionsSheet';
 import RoomHeader from '@/domain/chat/components/RoomHeader';
+import { CARD_MARGIN } from '@/domain/chat/components/WideShell';
 import { abortDownloads } from '@/domain/chat/queries/attachments';
 import { membersQuery, membersQueryKey } from '@/domain/chat/queries/members';
 import { messagesQueryKey, useMessages } from '@/domain/chat/queries/messages';
 import { useRooms } from '@/domain/chat/queries/rooms';
 import useDismissRoomPushes from '@/domain/notifications/hooks/useDismissRoomPushes';
 import useWideLayout from '@/shared/hooks/useWideLayout';
+import useWindowInsets from '@/shared/hooks/useWindowInsets';
 import { useStore } from '@/shared/store/rootStore';
 import { activeMembers } from '@/utils/members';
 import { isForbiddenOrGone } from '@/utils/messages';
@@ -47,6 +49,7 @@ export default function ChatRoom() {
   const insets = useSafeAreaInsets();
   const queryClient = useQueryClient();
   const wide = useWideLayout();
+  const windowInsets = useWindowInsets();
   useDismissRoomPushes(roomId);
 
   // queries
@@ -123,23 +126,23 @@ export default function ChatRoom() {
         onMembers={() => router.push({ pathname: '/chats/[roomId]/members', params: { roomId } })}
         onMore={view?.me ? () => setMenuOpen(true) : undefined}
       />
-      <View className="flex-1">
-        {/*
-          목록 높이는 두고 목록·입력창을 키보드만큼 함께 올린다: 줄이면 스크롤 위치가 남아 최신 메시지가 가려진다.
-          올라간 목록 윗부분은 머리줄 아래에서 잘린다.
-        */}
-        <KeyboardAvoidingView
-          style={{ flex: 1, overflow: 'hidden' }}
-          contentContainerStyle={{ flex: 1 }}
-          // Android 도 edge-to-edge 라 adjustResize 로 창이 줄지 않는다: 같은 방식으로 올린다
-          behavior="position"
-        >
-          <MessageList roomId={roomId} onActions={setActionsFor} />
-          <View style={{ paddingBottom: keyboardShown ? 8 : Math.max(insets.bottom, 12) }}>
-            <Composer roomId={roomId} editing={editing} />
-          </View>
-        </KeyboardAvoidingView>
-      </View>
+      {/*
+        목록 높이는 두고 목록·입력창을 키보드만큼 함께 올린다: 줄이면 스크롤 위치가 남아 최신 메시지가 가려진다.
+        올라간 목록 윗부분은 머리줄 아래에서 잘린다.
+      */}
+      <KeyboardAvoidingView
+        style={{ flex: 1, overflow: 'hidden' }}
+        contentContainerStyle={{ flex: 1 }}
+        // Android 도 edge-to-edge 라 adjustResize 로 창이 줄지 않는다: 같은 방식으로 올린다
+        behavior="position"
+        // 키보드 위치는 창 기준이다: 넓은 화면은 카드가 창 위쪽에서 떨어진 만큼 더한다
+        keyboardVerticalOffset={wide ? windowInsets.top + CARD_MARGIN : 0}
+      >
+        <MessageList roomId={roomId} onActions={setActionsFor} />
+        <View style={{ paddingBottom: keyboardShown ? 8 : Math.max(insets.bottom, 12) }}>
+          <Composer roomId={roomId} editing={editing} />
+        </View>
+      </KeyboardAvoidingView>
       {actionsFor && (
         <MessageActionsSheet
           message={actionsFor}

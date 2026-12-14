@@ -5,11 +5,12 @@ import { SafeAreaInsetsContext, useSafeAreaInsets } from 'react-native-safe-area
 
 import RoomListPane from '@/domain/chat/components/RoomListPane';
 import ProfileMenu from '@/domain/settings/components/ProfileMenu';
+import { WindowInsetsContext } from '@/shared/hooks/useWindowInsets';
 
 import cx from 'classnames';
 
 const SIDEBAR_WIDTH = 320;
-const CARD_MARGIN = 8;
+export const CARD_MARGIN = 8;
 // 카드 안 화면은 안전 영역을 이미 피한 자리에 놓인다: 위·아래를 또 띄우지 않게 0 을 준다
 const NO_INSETS = { top: 0, bottom: 0, left: 0, right: 0 };
 
@@ -42,7 +43,9 @@ export default function WideShell({ wide, children }: Readonly<{ wide: boolean; 
             : undefined
         }
       >
-        <SafeAreaInsetsContext.Provider value={wide ? NO_INSETS : insets}>{children}</SafeAreaInsetsContext.Provider>
+        <WindowInsetsContext.Provider value={wide ? insets : null}>
+          <SafeAreaInsetsContext.Provider value={wide ? NO_INSETS : insets}>{children}</SafeAreaInsetsContext.Provider>
+        </WindowInsetsContext.Provider>
       </View>
     </View>
   );

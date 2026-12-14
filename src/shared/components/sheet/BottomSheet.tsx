@@ -10,8 +10,9 @@ import Animated, {
   useSharedValue,
   withTiming,
 } from 'react-native-reanimated';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
+
+import useWindowInsets from '@/shared/hooks/useWindowInsets';
 
 import { useTranslation } from 'react-i18next';
 
@@ -52,7 +53,8 @@ export default function BottomSheet({
   // hooks
   const reduceMotion = useReducedMotion();
   const { t } = useTranslation();
-  const insets = useSafeAreaInsets();
+  // 모달은 창 전체를 덮는다: 넓은 화면 카드 안에서 열어도 창의 실제 안전 영역을 피한다
+  const insets = useWindowInsets();
   const scrim = useSharedValue(0);
   const sheet = useSharedValue(0);
   const height = useSharedValue(0);

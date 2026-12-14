@@ -45,11 +45,24 @@ export default function ProfileMenu() {
   };
 
   const handleLogout = () => {
-    setOpen(false);
-    Alert.alert(t('settings.logoutConfirmTitle'), undefined, [
-      { text: t('chat.cancel'), style: 'cancel' },
-      { text: t('settings.logout'), style: 'destructive', onPress: () => onLogout().catch(console.error) },
-    ]);
+    const close = () => setOpen(false);
+    // 시트를 먼저 닫으면 iOS 에서 시트와 함께 확인 창이 사라진다: 답한 뒤에 닫는다(MessageActionsSheet 와 같다)
+    Alert.alert(
+      t('settings.logoutConfirmTitle'),
+      undefined,
+      [
+        { text: t('chat.cancel'), style: 'cancel', onPress: close },
+        {
+          text: t('settings.logout'),
+          style: 'destructive',
+          onPress: () => {
+            close();
+            onLogout().catch(console.error);
+          },
+        },
+      ],
+      { onDismiss: close },
+    );
   };
 
   return (

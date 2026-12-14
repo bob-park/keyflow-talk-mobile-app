@@ -1,3 +1,5 @@
+import { useEffect, useRef } from 'react';
+
 import { useLocalSearchParams, useRouter } from 'expo-router';
 
 import MembersPanel from '@/domain/chat/components/MembersPanel';
@@ -9,6 +11,15 @@ export default function RoomMembers() {
   const { roomId } = useLocalSearchParams<{ roomId: string }>();
   const router = useRouter();
   const wide = useWideLayout();
+
+  // ref
+  const openedWideRef = useRef<boolean>(wide);
+
+  // useEffect
+  // 넓은 화면은 모달, 좁은 화면은 밀려 들어오는 화면이다: 연 채로 회전해 모양이 바뀌면 어색하게 옮겨지니 닫는다
+  useEffect(() => {
+    if (wide !== openedWideRef.current) handleBack();
+  }, [wide]);
 
   // handle
   const handleBack = () =>

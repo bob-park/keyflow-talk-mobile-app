@@ -15,6 +15,8 @@ import Animated, {
 } from 'react-native-reanimated';
 import Svg, { Polygon } from 'react-native-svg';
 
+import { useIsFocused } from 'expo-router';
+
 import { useColorScheme } from 'nativewind';
 
 // 데스크탑(keyflow-talk-app globals.css 의 mascot-*)과 같은 움직임
@@ -39,6 +41,8 @@ export default function ChatMascot() {
   // hooks
   const { colorScheme } = useColorScheme();
   const reduceMotion = useReducedMotion();
+  // 방이 위에 열려 가려진 동안에는 쉰다
+  const focused = useIsFocused();
 
   // 몸 전체(떠 있기)와 재주, 눈, 입을 따로 움직인다: 재주가 떠 있는 높이에서 시작하도록
   const float = useSharedValue(0);
@@ -56,7 +60,7 @@ export default function ChatMascot() {
 
   // useEffect
   useEffect(() => {
-    if (reduceMotion) return;
+    if (reduceMotion || !focused) return;
     float.value = withRepeat(
       withSequence(
         withTiming(-FLOAT_PX, { duration: FLOAT_MS, easing: Easing.inOut(Easing.ease) }),
@@ -76,8 +80,11 @@ export default function ChatMascot() {
     return () => {
       cancelAnimation(float);
       cancelAnimation(blink);
+      // 멈춘 자리(떠 있거나 눈을 감은 채)에 남지 않게 쉬는 모습으로 돌린다
+      float.value = 0;
+      blink.value = 1;
     };
-  }, [reduceMotion]);
+  }, [reduceMotion, focused]);
 
   // handle
   const done = () => setBusy(false);

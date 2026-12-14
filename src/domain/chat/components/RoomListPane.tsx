@@ -101,11 +101,17 @@ export default function RoomListPane() {
     if (openRowRef.current === row) openRowRef.current = null;
   };
 
-  // 빠르게 두 번 눌러도 같은 방은 스택에 하나만 남긴다. 넓은 화면에서는 열린 방 자리를 바꾼다
-  const handleOpenRoom = (view: RoomView) =>
-    wide
-      ? openRoom(router, view.room.id, segments)
-      : router.push({ pathname: '/chats/[roomId]', params: { roomId: view.room.id } }, { dangerouslySingular: true });
+  // 빠르게 두 번 눌러도 같은 방은 스택에 하나만 남긴다. 넓은 화면에서는 열린 방 자리를 바꾸고,
+  // 넓은 화면에서 열린 방을 다시 누르면 닫는다(오른쪽은 안내로 돌아간다)
+  const handleOpenRoom = (view: RoomView) => {
+    if (!wide) {
+      router.push({ pathname: '/chats/[roomId]', params: { roomId: view.room.id } }, { dangerouslySingular: true });
+    } else if (view.room.id === selectedRoomId && segments.includes('chats')) {
+      router.dismissTo('/chats');
+    } else {
+      openRoom(router, view.room.id, segments);
+    }
+  };
 
   const renderEmpty = () => {
     if (isLoading) return <ActivityIndicator className="mt-10" />;

@@ -6,6 +6,7 @@ import { test } from 'node:test';
 import {
   autoRoomTitle,
   buildRoomViews,
+  bumpsTotalUnread,
   bumpsUnread,
   directPartnerId,
   filterRooms,
@@ -87,6 +88,16 @@ void test('bumpsUnread for a new message from someone else, even in the room on 
   assert.equal(bumpsUnread(a, msg('4', 'x'), 'me'), false);
   // A room the list doesn't have.
   assert.equal(bumpsUnread(undefined, msg('6', 'x'), 'me'), false);
+});
+
+void test("bumpsTotalUnread: someone else's new message, also in a room the list does not have yet", () => {
+  const a = room('a', '2026-11-01T09:00:00', { lastMessage: msg('5', 'x') });
+  assert.equal(bumpsTotalUnread(a, msg('6', 'x'), 'me'), true);
+  assert.equal(bumpsTotalUnread(undefined, msg('6', 'x'), 'me'), true);
+  assert.equal(bumpsTotalUnread(a, msg('6', 'me'), 'me'), false);
+  assert.equal(bumpsTotalUnread(undefined, msg('6', 'me'), 'me'), false);
+  // Edit and delete echoes.
+  assert.equal(bumpsTotalUnread(a, msg('5', 'x'), 'me'), false);
 });
 
 void test('roomTitleError requires a trimmed title of at most 255 characters', () => {

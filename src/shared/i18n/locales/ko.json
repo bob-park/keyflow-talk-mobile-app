@@ -54,6 +54,8 @@
     "sendFailed": "전송 실패",
     "retry": "다시 시도",
     "edited": "(수정됨)",
+    "showMore": "펼쳐보기",
+    "showLess": "접기",
     "linkPreview": "링크 열기: {{title}} ({{site}})",
     "linkPreviewLoading": "미리보기 불러오는 중…",
     "unreadBy_other": "{{count}}명 안 읽음",

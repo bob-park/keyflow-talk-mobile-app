@@ -1,3 +1,5 @@
+import { useState } from 'react';
+
 import { Linking, Pressable, Text, View } from 'react-native';
 
 import type { ChatMessage } from '@/domain/chat/apis/chat.dto';
@@ -12,6 +14,9 @@ import { parseReplyTo } from '@/utils/reply';
 
 import cx from 'classnames';
 import { useTranslation } from 'react-i18next';
+
+/** 이보다 긴 글은 접힌다; 딱 이만큼이면 버튼이 없다 (DESK `CollapsibleText`) */
+const MAX_LINES = 4;
 
 export interface MessageActions {
   onRetry: (message: ChatMessage) => void;
@@ -50,6 +55,14 @@ export default function MessageBubble({
   onJump,
   onActions,
 }: Readonly<MessageBubbleProps>) {
+  // state
+  // 글(메시지와 그 수정본)마다 따로: 재활용된 줄이나 수정된 글은 처음부터 다시 잰다
+  const textKey = `${message.id}:${message.lastModifiedDate}`;
+  const [foldState, setFoldState] = useState({ key: textKey, overflows: false, expanded: false });
+  const measured = foldState.key === textKey ? foldState : { key: textKey, overflows: false, expanded: false };
+  // 삭제된 메시지는 접지 않는다: 삭제는 `lastModifiedDate` 를 그대로 둘 수 있어 잰 값이 남는다
+  const fold = message.deleted ? { ...measured, overflows: false } : measured;
+
   // hooks
   const { t } = useTranslation();
 
@@ -69,11 +82,15 @@ export default function MessageBubble({
   const parts = message.deleted || files ? [] : splitLinks(text);
   const previewUrl = !message.deleted && message.type === 'TEXT' ? previewLink(message.metadata, text) : null;
   const links = parts.filter((part) => part.kind === 'link').map((part) => part.value);
+  const collapsed = fold.overflows && !fold.expanded;
+  const editedClass = cx('text-xs', !mine && 'opacity-70');
+  const foldLabel = fold.expanded ? t('chat.showLess') : t('chat.showMore');
   // 말풍선이 하나의 VoiceOver 요소라 안쪽 인용·링크는 따로 닿지 않는다: 말풍선의 동작으로 연다
   const a11yActions = [
     ...(hasActions ? [{ name: 'longpress', label: t('chat.messageActions') }] : []),
     ...(reply ? [{ name: 'jump', label: t('chat.jumpToOriginal') }] : []),
     ...links.map((url, i) => ({ name: `link-${i}`, label: url })),
+    ...(fold.overflows ? [{ name: 'toggle', label: foldLabel }] : []),
   ];
 
   // handle
@@ -81,9 +98,12 @@ export default function MessageBubble({
     if (isHttpUrl(url)) Linking.openURL(url).catch(() => undefined);
   };
 
+  const handleToggleFold = () => setFoldState({ ...fold, expanded: !fold.expanded });
+
   const handleAccessibilityAction = (actionName: string) => {
     if (actionName === 'longpress') onActions(message);
     else if (actionName === 'jump' && reply) onJump(reply.id);
+    else if (actionName === 'toggle') handleToggleFold();
     else if (actionName.startsWith('link-')) openLink(links[Number(actionName.slice(5))]);
   };
 
@@ -112,7 +132,18 @@ export default function MessageBubble({
         <AttachmentView message={message} mine={mine} onLongPress={hasActions ? () => onActions(message) : undefined} />
       ) : (
         // 수정되면 새로 그린다: 안쪽 Text(수정됨)가 붙어도 폭을 다시 재지 않아 글이 잘렸다
-        <Text key={message.lastModifiedDate} className={cx('text-sm', textClass)} selectable={false}>
+        <Text
+          key={message.lastModifiedDate}
+          className={cx('text-sm', textClass)}
+          selectable={false}
+          numberOfLines={collapsed ? MAX_LINES : undefined}
+          // 잘린 뒤에는 줄 수가 MAX_LINES 로만 온다: 한 번 넘친 글은 넘친 채로 둔다
+          onTextLayout={(e) => {
+            if (!message.deleted && !fold.overflows && e.nativeEvent.lines.length > MAX_LINES) {
+              setFoldState({ ...fold, overflows: true });
+            }
+          }}
+        >
           {message.deleted
             ? text
             : parts.map((part, i) =>
@@ -130,8 +161,22 @@ export default function MessageBubble({
                   part.value
                 ),
               )}
-          {edited && <Text className={cx('text-xs', !mine && 'opacity-70')}>{` ${t('chat.edited')}`}</Text>}
+          {edited && !collapsed && <Text className={editedClass}>{` ${t('chat.edited')}`}</Text>}
         </Text>
+      )}
+      {/* 접힌 동안엔 글 끝의 (수정됨)이 잘려 나간다: 따로 보인다 */}
+      {edited && collapsed && <Text className={cx(editedClass, textClass, 'self-end')}>{t('chat.edited')}</Text>}
+      {!files && fold.overflows && (
+        // 말풍선(VoiceOver 요소 하나) 안이라 따로 닿지 않는다: 같은 동작이 말풍선의 접근성 동작에도 있다
+        // 말풍선 안쪽 여백(px-4, 아래 py-2.5)까지 버튼이 덮는다: 누르는 곳이 글 줄과 겹치지 않고 말풍선 폭 전체다
+        <Pressable
+          className="-mx-4 -mb-2.5 items-center py-3 active:opacity-60"
+          accessibilityRole="button"
+          accessibilityState={{ expanded: fold.expanded }}
+          onPress={handleToggleFold}
+        >
+          <Text className={cx('text-xs font-semibold', textClass)}>{foldLabel}</Text>
+        </Pressable>
       )}
     </Pressable>
   );

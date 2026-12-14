@@ -1,9 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { Alert, Keyboard, KeyboardAvoidingView, Platform, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 
@@ -57,11 +57,17 @@ export default function ChatRoom() {
   const editing = editingId ? pages.flat().find((m) => m.id === editingId) : undefined;
 
   // useEffect
-  useEffect(() => {
-    selectRoom(roomId);
+  // 화면에 올 때마다 고른다: 토스트로 다른 방이 위에 쌓였다가 닫히면 이 방이 다시 열린 방이 된다
+  useFocusEffect(
+    useCallback(() => {
+      selectRoom(roomId);
+    }, [roomId, selectRoom]),
+  );
 
+  useEffect(() => {
     return () => {
-      selectRoom(null);
+      // 위에 쌓인 다른 방이 이미 골라졌으면 그대로 둔다
+      if (useStore.getState().selectedRoomId === roomId) selectRoom(null);
       setEditing(null);
       // 방을 떠나면 받던 첨부를 멈춘다: 공유 시트가 다른 화면 위에 뜨지 않게
       abortDownloads(roomId);

@@ -1,6 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
+import { useContext, useEffect, useRef, useState } from 'react';
 
 import { AppState, type AppStateStatus } from 'react-native';
+
+import { useRouter, useSegments } from 'expo-router';
 
 import { useQueryClient } from '@tanstack/react-query';
 
@@ -18,12 +20,24 @@ import {
 } from '@/domain/chat/realtime/events';
 import { createChatSocket } from '@/domain/chat/realtime/socket';
 import type { ConnectionState } from '@/domain/chat/store/chat.state';
+import { userSummaryQuery } from '@/domain/users/queries/userSummary';
 import { getAuthHandlers } from '@/shared/api/authHooks';
+import { NotificationContext } from '@/shared/providers/notification/NotificationProvider';
 import { useStore } from '@/shared/store/rootStore';
 import { applyMemberEvent, withMemberNulls } from '@/utils/members';
 import { isCatchUp, withMessageNulls } from '@/utils/messages';
-import { hasRoom, mapRoomPages } from '@/utils/rooms';
+import {
+  directPartnerId,
+  hasRoom,
+  mapRoomPages,
+  myMember,
+  roomDisplayTitle,
+  roomsIn,
+  toastsMessage,
+} from '@/utils/rooms';
 import type { RoomPages } from '@/utils/rooms';
+
+import { useTranslation } from 'react-i18next';
 
 /** What a dropped link (or the gap before the first subscribe) can leave stale. */
 const CATCH_UP_KEYS = [
@@ -37,7 +51,8 @@ const CATCH_UP_KEYS = [
  * Mount once, in the signed-in area: runs the STOMP socket while the app is in the foreground, feeds messages into the
  * caches, tracks the connection, and keeps the subscription on the open room (the user queue, always subscribed,
  * brings the other rooms' news). Member events (a read, a mute, typing) patch the members lists; an invite reloads the
- * rooms list. Unmounting is sign-out: the socket stops and the chat session state is reset.
+ * rooms list. A new message in a room that is neither open nor muted is announced in a toast that opens the room.
+ * Unmounting is sign-out: the socket stops and the chat session state is reset.
  */
 export default function useChatEvents() {
   // store
@@ -46,13 +61,21 @@ export default function useChatEvents() {
   const clearTyping = useStore((s) => s.clearTyping);
   const resetChat = useStore((s) => s.resetChat);
 
+  // context
+  const { showToast } = useContext(NotificationContext);
+
   // hooks
   const queryClient = useQueryClient();
+  const router = useRouter();
+  const segments: string[] = useSegments();
+  const { t } = useTranslation();
 
   // ref
   // The handlers below are set up once; they read my id as of each event.
   const myIdRef = useRef(myId);
   myIdRef.current = myId;
+  const toastRef = useRef({ showToast, router, t, segments });
+  toastRef.current = { showToast, router, t, segments };
 
   // state
   const [socket] = useState(() =>
@@ -87,7 +110,31 @@ export default function useChatEvents() {
       // A room the list hasn't loaded (the first message right after an invite): the patch below can't add it.
       const lists = queryClient.getQueriesData<RoomPages>({ queryKey: ['chat', 'rooms'] }).map(([, data]) => data);
       const known = hasRoom(lists, roomId);
+      // Asked before the apply: it moves the room's last message, which is what tells a new message from an echo.
+      const room = lists.flatMap(roomsIn).find((r) => r.id === roomId);
+      const members = queryClient.getQueryData<ChatMember[]>(membersQueryKey(roomId));
+      const me = room ? myMember(room, members, myIdRef.current) : null;
+      const { selectedRoomId, userinfo } = useStore.getState();
+      const toasts = toastsMessage(room, message, myIdRef.current, selectedRoomId, me?.muted ?? false);
       applyServerMessage(queryClient, roomId, message, { myId: myIdRef.current });
+      if (room && toasts) {
+        const { showToast, router, t } = toastRef.current;
+        // The rooms list's title and preview, from what is cached: a direct room shows the partner's name.
+        const partnerId = directPartnerId(members ?? [], me?.userId);
+        const partner = partnerId ? queryClient.getQueryData(userSummaryQuery(partnerId).queryKey) : undefined;
+        showToast({
+          title: roomDisplayTitle(room.title, userinfo?.name ?? null, partner?.username),
+          description: message.type === 'FILE' ? t('chat.attachment') : (message.contents ?? ''),
+          onPress: () => {
+            // A room already in the chats stack (with its members, invite or viewer screens) is taken off first, so
+            // the new room replaces it and back goes to the list.
+            if (useStore.getState().selectedRoomId && toastRef.current.segments.includes('chats')) {
+              router.dismissTo('/chats');
+            }
+            router.push({ pathname: '/chats/[roomId]', params: { roomId } }, { dangerouslySingular: true });
+          },
+        });
+      }
       // After the apply, and joining a rooms read it has just restarted, so one message costs one request.
       if (!known) queryClient.invalidateQueries({ queryKey: ['chat', 'rooms'] }, { cancelRefetch: false });
     },

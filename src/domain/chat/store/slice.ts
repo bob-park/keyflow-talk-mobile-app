@@ -51,6 +51,7 @@ export function chatSessionDefaults(): ChatSession {
   return {
     selectedRoomId: null,
     editingMessageId: null,
+    roomSearch: '',
     connection: 'connecting',
     uploads: {},
     downloads: {},
@@ -78,6 +79,14 @@ const createChatSlice: SlicePattern<ChatState, BoundState> = (set) => ({
       },
       false,
       { type: 'chat/setEditing' },
+    ),
+  setRoomSearch: (text) =>
+    set(
+      (state) => {
+        state.roomSearch = text;
+      },
+      false,
+      { type: 'chat/setRoomSearch' },
     ),
   setConnection: (connection) =>
     set(

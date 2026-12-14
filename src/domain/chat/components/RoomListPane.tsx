@@ -46,14 +46,15 @@ const NOW_TICK_MS = 60_000;
  */
 export default function RoomListPane() {
   // state
-  const [query, setQuery] = useState<string>('');
-  const [title, setTitle] = useState<string>('');
+  const [title, setTitle] = useState<string>(() => useStore.getState().roomSearch.trim());
   const [now, setNow] = useState<Date>(() => new Date());
   const [refreshing, setRefreshing] = useState<boolean>(false);
   const [actionsFor, setActionsFor] = useState<RoomView | null>(null);
 
   // store
   const selectedRoomId = useStore((s) => s.selectedRoomId);
+  const query = useStore((s) => s.roomSearch);
+  const setQuery = useStore((s) => s.setRoomSearch);
 
   // ref
   // 밀어서 연 줄은 한 번에 하나만

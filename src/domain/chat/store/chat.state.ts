@@ -15,7 +15,15 @@ interface UploadProgress {
 /** What belongs to the signed-in account; `resetChat` puts it back on sign-out. */
 type ChatSession = Pick<
   ChatState,
-  'selectedRoomId' | 'editingMessageId' | 'connection' | 'uploads' | 'downloads' | 'drafts' | 'replies' | 'typing'
+  | 'selectedRoomId'
+  | 'editingMessageId'
+  | 'roomSearch'
+  | 'connection'
+  | 'uploads'
+  | 'downloads'
+  | 'drafts'
+  | 'replies'
+  | 'typing'
 >;
 
 interface ChatState {
@@ -24,6 +32,9 @@ interface ChatState {
   /** Message being edited inline, if any. */
   editingMessageId: string | null;
   setEditing: (id: string | null) => void;
+  /** The room list's search text. Here, not in the screen, so rotating between the phone list and the tablet sidebar keeps it. */
+  roomSearch: string;
+  setRoomSearch: (text: string) => void;
   connection: ConnectionState;
   setConnection: (connection: ConnectionState) => void;
   /** Upload progress by send `clientId`, then by key (see `progressFor`). */

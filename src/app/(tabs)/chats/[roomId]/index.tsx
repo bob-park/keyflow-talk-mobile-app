@@ -17,6 +17,7 @@ import { abortDownloads } from '@/domain/chat/queries/attachments';
 import { membersQuery, membersQueryKey } from '@/domain/chat/queries/members';
 import { messagesQueryKey, useMessages } from '@/domain/chat/queries/messages';
 import { useRooms } from '@/domain/chat/queries/rooms';
+import useDismissRoomPushes from '@/domain/notifications/hooks/useDismissRoomPushes';
 import { useStore } from '@/shared/store/rootStore';
 import { activeMembers } from '@/utils/members';
 import { isForbiddenOrGone } from '@/utils/messages';
@@ -44,6 +45,7 @@ export default function ChatRoom() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const queryClient = useQueryClient();
+  useDismissRoomPushes(roomId);
 
   // queries
   const { rooms, settled } = useRooms('');

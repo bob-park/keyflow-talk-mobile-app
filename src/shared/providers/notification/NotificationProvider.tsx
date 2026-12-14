@@ -43,15 +43,14 @@ const toastConfig: ToastConfig = {
   ),
 };
 
+// Only asked while the app is in the foreground, where the websocket toast already announces new messages.
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
-    shouldPlaySound: true,
+    shouldPlaySound: false,
     shouldSetBadge: false,
-    shouldShowBanner: true,
-    shouldShowList: true,
+    shouldShowBanner: false,
+    shouldShowList: false,
   }),
-  handleSuccess: (notificationId) => {},
-  handleError: (notificationId, error) => {},
 });
 
 interface NotificationContextType {
@@ -91,22 +90,6 @@ export default function NotificationProvider({ children }: Readonly<{ children: 
       // init
       handleInit();
     }
-
-    const receivedListener = Notifications.addNotificationReceivedListener((notification) => {
-      showToast({
-        id: notification.request.identifier,
-        title: notification.request.content.title || 'On Time 알리미',
-        description: notification.request.content.body || '',
-        read: false,
-      });
-    });
-
-    const responseReceivedListener = Notifications.addNotificationResponseReceivedListener((response) => {});
-
-    return () => {
-      responseReceivedListener.remove();
-      receivedListener.remove();
-    };
   }, [userinfo]);
 
   // handle

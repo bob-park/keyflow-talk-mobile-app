@@ -7,6 +7,7 @@ import { useRouter, useSegments } from 'expo-router';
 import { useQueryClient } from '@tanstack/react-query';
 
 import type { ChatMember, ChatMessage } from '@/domain/chat/apis/chat.dto';
+import { openRoom } from '@/domain/chat/navigation';
 import { membersQueryKey, myUnreadQueryKey } from '@/domain/chat/queries/members';
 import { applyServerMessage, messagesQueryKey, restartFirstLoad } from '@/domain/chat/queries/messages';
 import {
@@ -119,21 +120,14 @@ export default function useChatEvents() {
       applyServerMessage(queryClient, roomId, message, { myId: myIdRef.current });
       queryClient.invalidateQueries({ queryKey: myUnreadQueryKey });
       if (room && toasts) {
-        const { showToast, router, t } = toastRef.current;
+        const { showToast, t } = toastRef.current;
         // The rooms list's title and preview, from what is cached: a direct room shows the partner's name.
         const partnerId = directPartnerId(members ?? [], me?.userId);
         const partner = partnerId ? queryClient.getQueryData(userSummaryQuery(partnerId).queryKey) : undefined;
         showToast({
           title: roomDisplayTitle(room.title, userinfo?.name ?? null, partner?.username),
           description: message.type === 'FILE' ? t('chat.attachment') : (message.contents ?? ''),
-          onPress: () => {
-            // A room already in the chats stack (with its members, invite or viewer screens) is taken off first, so
-            // the new room replaces it and back goes to the list.
-            if (useStore.getState().selectedRoomId && toastRef.current.segments.includes('chats')) {
-              router.dismissTo('/chats');
-            }
-            router.push({ pathname: '/chats/[roomId]', params: { roomId } }, { dangerouslySingular: true });
-          },
+          onPress: () => openRoom(toastRef.current.router, roomId, toastRef.current.segments),
         });
       }
       // After the apply, and joining a rooms read it has just restarted, so one message costs one request.

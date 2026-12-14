@@ -144,8 +144,13 @@ export default function FileRow({
         accessibilityElementsHidden
         className={cx('rounded-inner size-8 items-center justify-center', BADGE_BG[badge.kind])}
       >
-        {/* 고정 크기 배지 안에 맞춘 글자라 앱·OS 글자 크기를 따르지 않는다: 커지면 이름 칸이 0 폭이 된다. 10.5 = 기본 text-xs */}
-        <Text className={cx('font-bold', BADGE_TEXT[badge.kind])} style={{ fontSize: 10.5 }} allowFontScaling={false}>
+        {/* 고정 크기 배지 안에 맞춘 글자라 앱·OS 글자 크기를 따르지 않는다: 커지면 이름 칸이 0 폭이 된다. 10.5 = 기본 text-xs. 4글자는 8.5: 32pt 칸에 한 줄로 */}
+        <Text
+          className={cx('font-bold', BADGE_TEXT[badge.kind])}
+          style={{ fontSize: badge.label.length >= 4 ? 8.5 : 10.5 }}
+          numberOfLines={1}
+          allowFontScaling={false}
+        >
           {badge.label}
         </Text>
       </View>

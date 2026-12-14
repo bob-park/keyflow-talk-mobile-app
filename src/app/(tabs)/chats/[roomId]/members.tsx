@@ -1,16 +1,18 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 
 import MembersPanel from '@/domain/chat/components/MembersPanel';
+import useWideLayout from '@/shared/hooks/useWideLayout';
 
-/** 좁은 화면의 방 멤버 화면. 넓은 화면은 방 화면 안의 옆 패널로 같은 목록을 연다 */
+/** 방 멤버 화면. 좁은 화면은 밀려 들어오는 화면, 넓은 화면은 가운데 카드 모달(chats/_layout) */
 export default function RoomMembers() {
   // hooks
   const { roomId } = useLocalSearchParams<{ roomId: string }>();
   const router = useRouter();
+  const wide = useWideLayout();
 
   // handle
   const handleBack = () =>
     router.canGoBack() ? router.back() : router.replace({ pathname: '/chats/[roomId]', params: { roomId } });
 
-  return <MembersPanel roomId={roomId} onBack={handleBack} />;
+  return <MembersPanel roomId={roomId} onBack={handleBack} closeIcon={wide} />;
 }

@@ -94,10 +94,12 @@ interface MembersPanelProps {
   roomId: string;
   /** 좁은 화면(멤버 화면)의 뒤로 가기. 넓은 화면의 옆 패널은 방 헤더의 멤버 버튼으로 닫으니 없다 */
   onBack?: () => void;
+  /** 모달로 떴을 때: 뒤로(‹) 대신 닫기(✕) 모양 */
+  closeIcon?: boolean;
 }
 
 /** 방 멤버 목록: 머리줄(뒤로·제목·초대), 내보내기, 오류 시 다시 시도. 좁은 화면은 멤버 화면, 넓은 화면은 대화 옆 패널 */
-export default function MembersPanel({ roomId, onBack }: Readonly<MembersPanelProps>) {
+export default function MembersPanel({ roomId, onBack, closeIcon = false }: Readonly<MembersPanelProps>) {
   // store
   const myId = useStore((s) => s.userinfo)?.sub;
 
@@ -152,10 +154,10 @@ export default function MembersPanel({ roomId, onBack }: Readonly<MembersPanelPr
           <Pressable
             className="size-11 items-center justify-center active:opacity-60"
             accessibilityRole="button"
-            accessibilityLabel={t('chat.back')}
+            accessibilityLabel={closeIcon ? t('chat.closeViewer') : t('chat.back')}
             onPress={onBack}
           >
-            <Icon name="chevronLeft" size={22} color={colors.content} />
+            <Icon name={closeIcon ? 'close' : 'chevronLeft'} size={22} color={colors.content} />
           </Pressable>
         )}
         <Text

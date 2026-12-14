@@ -54,23 +54,28 @@ export default function ProfileMenu() {
 
   return (
     <>
-      <Pressable
-        className="rounded-element mx-2 flex-row items-center gap-2.5 px-2 py-2 active:opacity-60"
-        accessibilityRole="button"
-        accessibilityLabel={t('settings.accountMenu')}
-        onPress={() => setOpen(true)}
-      >
-        <UserAvatar userUniqueId={userinfo?.sub} name={name} size={36} />
-        <View className="min-w-0 flex-1">
-          <Text className="text-content dark:text-content-dark text-sm font-semibold" numberOfLines={1}>
-            {name}
-          </Text>
-          <Text className="text-muted dark:text-muted-dark text-xs" numberOfLines={1}>
-            {user?.userId ?? userinfo?.userId}
-          </Text>
-        </View>
-        <Icon name="more" size={18} color={mutedColor} />
-      </Pressable>
+      {/* 데스크탑 사이드바의 사용자 메뉴와 같은 모양: 테두리 친 칸으로 방 목록과 나눈다 */}
+      <View className="px-2 pt-2">
+        <Pressable
+          className="border-content/10 dark:border-content-dark/10 rounded-element flex-row items-center gap-2 border p-2 active:opacity-60"
+          accessibilityRole="button"
+          accessibilityLabel={t('settings.accountMenu')}
+          onPress={() => setOpen(true)}
+        >
+          <UserAvatar userUniqueId={userinfo?.sub} name={name} size={32} />
+          <View className="min-w-0 flex-1">
+            <Text className="text-content dark:text-content-dark text-sm font-semibold" numberOfLines={1}>
+              {name}
+            </Text>
+            {!!userinfo?.email && (
+              <Text className="text-muted dark:text-muted-dark text-xs" numberOfLines={1}>
+                {userinfo.email}
+              </Text>
+            )}
+          </View>
+          <Icon name="chevronUpDown" size={14} color={mutedColor} />
+        </Pressable>
+      </View>
 
       <BottomSheet visible={open} onClose={() => setOpen(false)} accessibilityLabel={t('settings.accountMenu')}>
         <Pressable

@@ -82,6 +82,8 @@ export default function MessageBubble({
   const parts = message.deleted || files ? [] : splitLinks(text);
   const previewUrl = !message.deleted && message.type === 'TEXT' ? previewLink(message.metadata, text) : null;
   const links = parts.filter((part) => part.kind === 'link').map((part) => part.value);
+  const collapsed = fold.overflows && !fold.expanded;
+  const editedClass = cx('text-xs', !mine && 'opacity-70');
   const foldLabel = fold.expanded ? t('chat.showLess') : t('chat.showMore');
   // 말풍선이 하나의 VoiceOver 요소라 안쪽 인용·링크는 따로 닿지 않는다: 말풍선의 동작으로 연다
   const a11yActions = [
@@ -134,7 +136,7 @@ export default function MessageBubble({
           key={message.lastModifiedDate}
           className={cx('text-sm', textClass)}
           selectable={false}
-          numberOfLines={fold.overflows && !fold.expanded ? MAX_LINES : undefined}
+          numberOfLines={collapsed ? MAX_LINES : undefined}
           // 잘린 뒤에는 줄 수가 MAX_LINES 로만 온다: 한 번 넘친 글은 넘친 채로 둔다
           onTextLayout={(e) => {
             if (!message.deleted && !fold.overflows && e.nativeEvent.lines.length > MAX_LINES) {
@@ -159,19 +161,21 @@ export default function MessageBubble({
                   part.value
                 ),
               )}
-          {edited && <Text className={cx('text-xs', !mine && 'opacity-70')}>{` ${t('chat.edited')}`}</Text>}
+          {edited && !collapsed && <Text className={editedClass}>{` ${t('chat.edited')}`}</Text>}
         </Text>
       )}
+      {/* 접힌 동안엔 글 끝의 (수정됨)이 잘려 나간다: 따로 보인다 */}
+      {edited && collapsed && <Text className={cx(editedClass, textClass, 'self-end')}>{t('chat.edited')}</Text>}
       {!files && fold.overflows && (
         // 말풍선(VoiceOver 요소 하나) 안이라 따로 닿지 않는다: 같은 동작이 말풍선의 접근성 동작에도 있다
+        // 말풍선 안쪽 여백(px-4, 아래 py-2.5)까지 버튼이 덮는다: 누르는 곳이 글 줄과 겹치지 않고 말풍선 폭 전체다
         <Pressable
-          className="mt-1 self-center active:opacity-60"
-          hitSlop={{ top: 12, bottom: 16, left: 40, right: 40 }}
+          className="-mx-4 -mb-2.5 items-center py-3 active:opacity-60"
           accessibilityRole="button"
           accessibilityState={{ expanded: fold.expanded }}
           onPress={handleToggleFold}
         >
-          <Text className={cx('text-[11px] font-semibold', textClass)}>{foldLabel}</Text>
+          <Text className={cx('text-xs font-semibold', textClass)}>{foldLabel}</Text>
         </Pressable>
       )}
     </Pressable>

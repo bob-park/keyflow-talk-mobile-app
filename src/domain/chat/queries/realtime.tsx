@@ -2,7 +2,7 @@ import { useContext, useEffect, useRef, useState } from 'react';
 
 import { AppState, type AppStateStatus } from 'react-native';
 
-import { useRouter } from 'expo-router';
+import { useRouter, useSegments } from 'expo-router';
 
 import { useQueryClient } from '@tanstack/react-query';
 
@@ -67,14 +67,15 @@ export default function useChatEvents() {
   // hooks
   const queryClient = useQueryClient();
   const router = useRouter();
+  const segments: string[] = useSegments();
   const { t } = useTranslation();
 
   // ref
   // The handlers below are set up once; they read my id as of each event.
   const myIdRef = useRef(myId);
   myIdRef.current = myId;
-  const toastRef = useRef({ showToast, router, t });
-  toastRef.current = { showToast, router, t };
+  const toastRef = useRef({ showToast, router, t, segments });
+  toastRef.current = { showToast, router, t, segments };
 
   // state
   const [socket] = useState(() =>
@@ -123,14 +124,15 @@ export default function useChatEvents() {
         const partner = partnerId ? queryClient.getQueryData(userSummaryQuery(partnerId).queryKey) : undefined;
         showToast({
           title: roomDisplayTitle(room.title, userinfo?.name ?? null, partner?.username),
-          // ponytail: 토스트 글에 줄 수 제한이 없어 긴 메시지가 화면을 덮는다; 한 줄로 펴고 100자에서 자른다.
-          // `selectedToast` 에 numberOfLines 를 두면 이 줄은 필요 없다
-          description:
-            message.type === 'FILE'
-              ? t('chat.attachment')
-              : (message.contents ?? '').replace(/\s+/g, ' ').slice(0, 100),
-          onPress: () =>
-            router.push({ pathname: '/chats/[roomId]', params: { roomId } }, { dangerouslySingular: true }),
+          description: message.type === 'FILE' ? t('chat.attachment') : (message.contents ?? ''),
+          onPress: () => {
+            // A room already in the chats stack (with its members, invite or viewer screens) is taken off first, so
+            // the new room replaces it and back goes to the list.
+            if (useStore.getState().selectedRoomId && toastRef.current.segments.includes('chats')) {
+              router.dismissTo('/chats');
+            }
+            router.push({ pathname: '/chats/[roomId]', params: { roomId } }, { dangerouslySingular: true });
+          },
         });
       }
       // After the apply, and joining a rooms read it has just restarted, so one message costs one request.

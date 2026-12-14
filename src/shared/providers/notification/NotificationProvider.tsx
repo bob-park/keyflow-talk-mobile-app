@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useMemo } from 'react';
 
-import { Linking, Pressable, Text, View } from 'react-native';
+import { AccessibilityInfo, Linking, Pressable, Text, View } from 'react-native';
 import Toast, { ToastConfig } from 'react-native-toast-message';
 
 import Constants from 'expo-constants';
@@ -23,16 +23,20 @@ export interface NotificationMessage {
 // custom toast
 const toastConfig: ToastConfig = {
   selectedToast: ({ text1, text2, onPress }) => (
-    <Pressable className="mt-4 w-full px-5" accessibilityRole="button" onPress={onPress}>
+    <Pressable className="mt-4 w-full px-5 active:opacity-70" accessibilityRole="button" onPress={onPress}>
       <View
         className="rounded-container border-divider bg-surface dark:border-divider-dark dark:bg-surface-dark flex w-full flex-col items-center gap-1 border-[1px] px-8 py-4"
         style={{ shadowColor: '#000', shadowOpacity: 0.15, shadowOffset: { width: 2, height: 4 } }}
       >
         <View className="w-full">
-          <Text className="text-content dark:text-content-dark text-base font-semibold">{text1}</Text>
+          <Text className="text-content dark:text-content-dark text-base font-semibold" numberOfLines={1}>
+            {text1}
+          </Text>
         </View>
         <View className="w-full">
-          <Text className="text-content-secondary dark:text-content-secondary-dark text-sm">{text2}</Text>
+          <Text className="text-content-secondary dark:text-content-secondary-dark text-sm" numberOfLines={2}>
+            {text2}
+          </Text>
         </View>
       </View>
     </Pressable>
@@ -164,6 +168,8 @@ export default function NotificationProvider({ children }: Readonly<{ children: 
     onPress?: () => void;
   }) => {
     Toast.hide();
+    // 몇 초 뒤 사라지는 알림이라 화면 낭독기로도 읽어 준다
+    AccessibilityInfo.announceForAccessibility(description ? `${title}, ${description}` : title);
     Toast.show({
       type: 'selectedToast',
       text1: title,

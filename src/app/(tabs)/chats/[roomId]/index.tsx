@@ -24,9 +24,10 @@ import { useStore } from '@/shared/store/rootStore';
 import { activeMembers } from '@/utils/members';
 import { isForbiddenOrGone } from '@/utils/messages';
 
+import { useColorScheme } from 'nativewind';
 import { useTranslation } from 'react-i18next';
 
-// 넓은 화면에서 대화 옆에 여는 멤버 패널 폭
+// 넓은 화면에서 대화 위에 띄우는 멤버 패널 폭
 const MEMBERS_PANEL_WIDTH = 300;
 
 export default function ChatRoom() {
@@ -37,7 +38,7 @@ export default function ChatRoom() {
   const [actionsFor, setActionsFor] = useState<ChatMessage | null>(null);
   const [keyboardShown, setKeyboardShown] = useState<boolean>(false);
   const [menuOpen, setMenuOpen] = useState<boolean>(false);
-  // 넓은 화면의 멤버 옆 패널. 다른 방은 새 화면으로 열리니 방마다 닫힌 채 시작한다
+  // 넓은 화면의 멤버 패널. 다른 방은 새 화면으로 열리니 방마다 닫힌 채 시작한다
   const [membersOpen, setMembersOpen] = useState<boolean>(false);
 
   // store
@@ -53,6 +54,7 @@ export default function ChatRoom() {
   const insets = useSafeAreaInsets();
   const queryClient = useQueryClient();
   const wide = useWideLayout();
+  const { colorScheme } = useColorScheme();
   useDismissRoomPushes(roomId);
 
   // queries
@@ -61,6 +63,7 @@ export default function ChatRoom() {
   // MessageList 와 같은 캐시: 수정 중인 메시지와 403/404 를 여기서도 본다
   const { pages, error: messagesError } = useMessages(roomId);
 
+  const isDark = colorScheme === 'dark';
   const view = rooms.find((r) => r.room.id === roomId);
   // 강퇴·삭제된 방: 목록이 다 불러와졌는데 없거나, 방 조회가 403/404
   const gone = (settled && !view) || isForbiddenOrGone(membersError) || isForbiddenOrGone(messagesError);
@@ -120,24 +123,24 @@ export default function ChatRoom() {
   };
 
   return (
-    <View className="bg-surface dark:bg-surface-dark flex-1 flex-row">
+    <View className="bg-surface dark:bg-surface-dark flex-1">
+      <RoomHeader
+        title={view?.title ?? ''}
+        memberCount={members ? activeMembers(members).length : undefined}
+        // 넓은 화면은 사이드바에서 방을 바꾼다: 뒤로 가기가 없고, 멤버는 대화 위에 뜨는 패널로 연다
+        onBack={wide ? undefined : handleBack}
+        onMembers={() =>
+          wide
+            ? setMembersOpen((open) => !open)
+            : router.push({ pathname: '/chats/[roomId]/members', params: { roomId } })
+        }
+        onMore={view?.me ? () => setMenuOpen(true) : undefined}
+      />
       <View className="flex-1">
-        <RoomHeader
-          title={view?.title ?? ''}
-          memberCount={members ? activeMembers(members).length : undefined}
-          // 넓은 화면은 사이드바에서 방을 바꾼다: 뒤로 가기가 없고, 멤버는 대화 옆 패널로 연다
-          onBack={wide ? undefined : handleBack}
-          onMembers={() =>
-            wide
-              ? setMembersOpen((open) => !open)
-              : router.push({ pathname: '/chats/[roomId]/members', params: { roomId } })
-          }
-          onMore={view?.me ? () => setMenuOpen(true) : undefined}
-        />
         {/*
-        목록 높이는 두고 목록·입력창을 키보드만큼 함께 올린다: 줄이면 스크롤 위치가 남아 최신 메시지가 가려진다.
-        올라간 목록 윗부분은 머리줄 아래에서 잘린다.
-      */}
+          목록 높이는 두고 목록·입력창을 키보드만큼 함께 올린다: 줄이면 스크롤 위치가 남아 최신 메시지가 가려진다.
+          올라간 목록 윗부분은 머리줄 아래에서 잘린다.
+        */}
         <KeyboardAvoidingView
           style={{ flex: 1, overflow: 'hidden' }}
           contentContainerStyle={{ flex: 1 }}
@@ -149,12 +152,19 @@ export default function ChatRoom() {
             <Composer roomId={roomId} editing={editing} />
           </View>
         </KeyboardAvoidingView>
+        {/* 대화 위에 겹쳐 띄운다: 나란히 두면 목록 폭이 바뀌어 메시지 높이를 다시 재며 스크롤이 맨 위로 튄다 */}
+        {wide && membersOpen && (
+          <View
+            className="bg-surface dark:bg-surface-dark rounded-container absolute top-2 right-2 bottom-2 overflow-hidden"
+            style={{
+              width: MEMBERS_PANEL_WIDTH,
+              boxShadow: isDark ? '0 8px 32px rgba(0, 0, 0, 0.5)' : '0 8px 32px rgba(0, 0, 0, 0.16)',
+            }}
+          >
+            <MembersPanel roomId={roomId} />
+          </View>
+        )}
       </View>
-      {wide && membersOpen && (
-        <View className="border-content/10 dark:border-content-dark/10 border-l" style={{ width: MEMBERS_PANEL_WIDTH }}>
-          <MembersPanel roomId={roomId} />
-        </View>
-      )}
       {actionsFor && (
         <MessageActionsSheet
           message={actionsFor}

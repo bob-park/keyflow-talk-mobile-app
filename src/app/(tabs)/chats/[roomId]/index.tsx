@@ -9,6 +9,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 
 import type { ChatMessage } from '@/domain/chat/apis/chat.dto';
 import Composer from '@/domain/chat/components/Composer';
+import MembersPanel from '@/domain/chat/components/MembersPanel';
 import MessageActionsSheet from '@/domain/chat/components/MessageActionsSheet';
 import MessageList from '@/domain/chat/components/MessageList';
 import RoomActionsSheet from '@/domain/chat/components/RoomActionsSheet';
@@ -18,11 +19,15 @@ import { membersQuery, membersQueryKey } from '@/domain/chat/queries/members';
 import { messagesQueryKey, useMessages } from '@/domain/chat/queries/messages';
 import { useRooms } from '@/domain/chat/queries/rooms';
 import useDismissRoomPushes from '@/domain/notifications/hooks/useDismissRoomPushes';
+import useWideLayout from '@/shared/hooks/useWideLayout';
 import { useStore } from '@/shared/store/rootStore';
 import { activeMembers } from '@/utils/members';
 import { isForbiddenOrGone } from '@/utils/messages';
 
 import { useTranslation } from 'react-i18next';
+
+// 넓은 화면에서 대화 옆에 여는 멤버 패널 폭
+const MEMBERS_PANEL_WIDTH = 300;
 
 export default function ChatRoom() {
   // ref
@@ -32,6 +37,8 @@ export default function ChatRoom() {
   const [actionsFor, setActionsFor] = useState<ChatMessage | null>(null);
   const [keyboardShown, setKeyboardShown] = useState<boolean>(false);
   const [menuOpen, setMenuOpen] = useState<boolean>(false);
+  // 넓은 화면의 멤버 옆 패널. 다른 방은 새 화면으로 열리니 방마다 닫힌 채 시작한다
+  const [membersOpen, setMembersOpen] = useState<boolean>(false);
 
   // store
   const myId = useStore((s) => s.userinfo)?.sub;
@@ -45,6 +52,7 @@ export default function ChatRoom() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const queryClient = useQueryClient();
+  const wide = useWideLayout();
   useDismissRoomPushes(roomId);
 
   // queries
@@ -112,29 +120,41 @@ export default function ChatRoom() {
   };
 
   return (
-    <View className="bg-surface dark:bg-surface-dark flex-1">
-      <RoomHeader
-        title={view?.title ?? ''}
-        memberCount={members ? activeMembers(members).length : undefined}
-        onBack={handleBack}
-        onMembers={() => router.push({ pathname: '/chats/[roomId]/members', params: { roomId } })}
-        onMore={view?.me ? () => setMenuOpen(true) : undefined}
-      />
-      {/*
+    <View className="bg-surface dark:bg-surface-dark flex-1 flex-row">
+      <View className="flex-1">
+        <RoomHeader
+          title={view?.title ?? ''}
+          memberCount={members ? activeMembers(members).length : undefined}
+          // 넓은 화면은 사이드바에서 방을 바꾼다: 뒤로 가기가 없고, 멤버는 대화 옆 패널로 연다
+          onBack={wide ? undefined : handleBack}
+          onMembers={() =>
+            wide
+              ? setMembersOpen((open) => !open)
+              : router.push({ pathname: '/chats/[roomId]/members', params: { roomId } })
+          }
+          onMore={view?.me ? () => setMenuOpen(true) : undefined}
+        />
+        {/*
         목록 높이는 두고 목록·입력창을 키보드만큼 함께 올린다: 줄이면 스크롤 위치가 남아 최신 메시지가 가려진다.
         올라간 목록 윗부분은 머리줄 아래에서 잘린다.
       */}
-      <KeyboardAvoidingView
-        style={{ flex: 1, overflow: 'hidden' }}
-        contentContainerStyle={{ flex: 1 }}
-        // Android 도 edge-to-edge 라 adjustResize 로 창이 줄지 않는다: 같은 방식으로 올린다
-        behavior="position"
-      >
-        <MessageList roomId={roomId} onActions={setActionsFor} />
-        <View style={{ paddingBottom: keyboardShown ? 8 : Math.max(insets.bottom, 12) }}>
-          <Composer roomId={roomId} editing={editing} />
+        <KeyboardAvoidingView
+          style={{ flex: 1, overflow: 'hidden' }}
+          contentContainerStyle={{ flex: 1 }}
+          // Android 도 edge-to-edge 라 adjustResize 로 창이 줄지 않는다: 같은 방식으로 올린다
+          behavior="position"
+        >
+          <MessageList roomId={roomId} onActions={setActionsFor} />
+          <View style={{ paddingBottom: keyboardShown ? 8 : Math.max(insets.bottom, 12) }}>
+            <Composer roomId={roomId} editing={editing} />
+          </View>
+        </KeyboardAvoidingView>
+      </View>
+      {wide && membersOpen && (
+        <View className="border-content/10 dark:border-content-dark/10 border-l" style={{ width: MEMBERS_PANEL_WIDTH }}>
+          <MembersPanel roomId={roomId} />
         </View>
-      </KeyboardAvoidingView>
+      )}
       {actionsFor && (
         <MessageActionsSheet
           message={actionsFor}

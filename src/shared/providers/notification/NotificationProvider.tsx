@@ -115,7 +115,8 @@ export default function NotificationProvider({ children }: Readonly<{ children: 
       return Linking.openSettings();
     }
 
-    if (!Device.isDevice) {
+    // An Android emulator with Google Play gets an FCM token; the iOS simulator is tested with `xcrun simctl push`.
+    if (!Device.isDevice && Device.osName !== 'Android') {
       console.warn('no device');
       return;
     }
@@ -128,8 +129,11 @@ export default function NotificationProvider({ children }: Readonly<{ children: 
       .then((data) => data.data)
       .catch((err) => console.error(err));
 
+    // No token (an emulator without Google Play, no network): nothing to register.
+    if (!token) return;
+
     isLoggedIn &&
-      createUserNotification({ type: Device.osName === 'iOS' ? 'IOS' : 'ANDROID', notificationToken: token || '' });
+      createUserNotification({ type: Device.osName === 'iOS' ? 'IOS' : 'ANDROID', notificationToken: token });
   };
 
   const handleUpdateUserProviderId = (id: string) => {

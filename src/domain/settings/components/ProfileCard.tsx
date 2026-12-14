@@ -21,7 +21,7 @@ export default function ProfileCard() {
   const { colorScheme } = useColorScheme();
 
   // queries
-  const { user } = useUserDetail(userinfo?.sub);
+  const { user, isLoading } = useUserDetail(userinfo?.sub);
 
   // Icon 은 색 값을 받는다: --color-muted / --color-error-text 와 같은 값
   const isDark = colorScheme === 'dark';
@@ -51,6 +51,23 @@ export default function ProfileCard() {
           </Text>
         </View>
       </View>
+
+      {/* 불러오는 동안 그룹 칩 자리를 잡아 둔다: 다 불러온 뒤 카드 높이가 바뀌지 않게 */}
+      {isLoading && (
+        <View
+          className="flex-row items-center gap-1.5"
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+        >
+          <Icon name="users" size={16} color={mutedColor} />
+          {/* 실제 칩과 같은 글자·여백으로 높이를 맞춘다: 글자 크기 설정이 바뀌어도 같다 */}
+          {['w-20', 'w-14'].map((width) => (
+            <View key={width} className={cx('rounded-inner bg-bubble-in dark:bg-bubble-in-dark px-2 py-1', width)}>
+              <Text className="text-xs opacity-0"> </Text>
+            </View>
+          ))}
+        </View>
+      )}
 
       {groups.length > 0 && (
         <View className="flex-row flex-wrap items-center gap-1.5">

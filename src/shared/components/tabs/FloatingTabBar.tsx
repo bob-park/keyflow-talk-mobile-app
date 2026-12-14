@@ -13,6 +13,7 @@ import { GlassView, isLiquidGlassAvailable } from 'expo-glass-effect';
 import type { BottomTabBarProps } from 'expo-router/js-tabs';
 import { getFocusedRouteNameFromRoute } from 'expo-router/react-navigation';
 
+import useIconColors from '@/shared/hooks/useIconColors';
 import useWideLayout from '@/shared/hooks/useWideLayout';
 import { BASE } from '@/utils/fontScale';
 
@@ -52,6 +53,7 @@ export default function FloatingTabBar({
   const { width } = useWindowDimensions();
   const { t } = useTranslation();
   const wide = useWideLayout();
+  const colors = useIconColors();
 
   // 탭이 많아도 화면 밖으로 나가지 않게, 좁은 화면에서는 탭 너비를 줄인다
   const count = state.routes.length;
@@ -161,6 +163,7 @@ export default function FloatingTabBar({
       >
         <View
           ref={barRef}
+          accessibilityRole="tablist"
           // 끌기 첫 순간부터 맞는 위치를 쓰도록 미리 재 둔다(화면 회전·크기 변경 때도 다시 잰다)
           onLayout={() => barRef.current?.measureInWindow((x: number) => (barXRef.current = x))}
           {...panResponder.panHandlers}
@@ -200,7 +203,7 @@ export default function FloatingTabBar({
             {state.routes.map((route, index) => {
               const { options } = descriptors[route.key];
               const focused = state.index === index;
-              const color = focused ? (isDark ? '#f1f1f1' : '#1b1b1b') : isDark ? '#a6a6a6' : '#656565';
+              const color = focused ? colors.accent : colors.muted;
               const badge = options.tabBarBadge === undefined ? null : String(options.tabBarBadge);
 
               return (

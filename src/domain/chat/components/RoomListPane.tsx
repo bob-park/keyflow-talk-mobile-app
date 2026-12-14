@@ -22,6 +22,7 @@ import { useRooms } from '@/domain/chat/queries/rooms';
 import Icon from '@/shared/components/icons/Icon';
 import SectionHead from '@/shared/components/section/SectionHead';
 import useTabBarSpace from '@/shared/components/tabs/useTabBarSpace';
+import useIconColors from '@/shared/hooks/useIconColors';
 import useTimeDict from '@/shared/hooks/useTimeDict';
 import useWideLayout from '@/shared/hooks/useWideLayout';
 import { useStore } from '@/shared/store/rootStore';
@@ -31,7 +32,6 @@ import type { RoomRow, RoomView } from '@/utils/rooms';
 
 import { FlashList } from '@shopify/flash-list';
 import { HTTPError } from 'ky';
-import { useColorScheme } from 'nativewind';
 import { useTranslation } from 'react-i18next';
 
 const SEARCH_DEBOUNCE_MS = 300;
@@ -62,7 +62,7 @@ export default function RoomListPane() {
 
   // hooks
   const { t } = useTranslation();
-  const { colorScheme } = useColorScheme();
+  const colors = useIconColors();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const tabBarSpace = useTabBarSpace();
@@ -76,10 +76,6 @@ export default function RoomListPane() {
   // queries
   const { rooms, isLoading, error, hasMore, isLoadingMore, loadMore, refresh } = useRooms(title);
 
-  // Icon 은 색 값을 받는다: --color-content / --color-muted 와 같은 값
-  const isDark = colorScheme === 'dark';
-  const contentColor = isDark ? '#ffffff' : '#000000';
-  const mutedColor = isDark ? '#a6a6a6' : '#656565';
   // 검색 결과는 고정됨/대화방으로 나누지 않는다
   const rows = roomListRows(rooms, title === '');
 
@@ -177,18 +173,18 @@ export default function RoomListPane() {
           onPress={() => router.push('/chats/new')}
         >
           <View className="bg-bubble-in dark:bg-bubble-in-dark rounded-element size-9 items-center justify-center">
-            <Icon name="messagePlus" size={18} color={contentColor} />
+            <Icon name="messagePlus" size={18} color={colors.content} />
           </View>
         </Pressable>
       </View>
 
       <View className="bg-bubble-in dark:bg-bubble-in-dark rounded-element mx-4 mt-1 mb-1 min-h-10 flex-row items-center gap-2 px-3">
-        <Icon name="search" size={15} color={mutedColor} />
+        <Icon name="search" size={15} color={colors.muted} />
         <TextInput
           className="text-content dark:text-content-dark flex-1 text-sm"
           value={query}
           placeholder={t('chat.searchRooms')}
-          placeholderTextColor={mutedColor}
+          placeholderTextColor={colors.muted}
           accessibilityLabel={t('chat.searchRooms')}
           returnKeyType="search"
           autoCorrect={false}

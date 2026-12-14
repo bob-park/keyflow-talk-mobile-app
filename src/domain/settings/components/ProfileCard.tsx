@@ -5,10 +5,10 @@ import { Alert, Pressable, Text, View } from 'react-native';
 import { useUserDetail } from '@/domain/users/queries/userDetail';
 import UserAvatar from '@/shared/components/avatar/UserAvatar';
 import Icon from '@/shared/components/icons/Icon';
+import useIconColors from '@/shared/hooks/useIconColors';
 import { AuthContext } from '@/shared/providers/auth/AuthProvider';
 
 import cx from 'classnames';
-import { useColorScheme } from 'nativewind';
 import { useTranslation } from 'react-i18next';
 
 /** 설정의 프로필 카드(가로형): 이름·직급·아이디, 그룹 칩, 로그아웃 */
@@ -18,15 +18,11 @@ export default function ProfileCard() {
 
   // hooks
   const { t } = useTranslation();
-  const { colorScheme } = useColorScheme();
+  const colors = useIconColors();
 
   // queries
   const { user, isLoading } = useUserDetail(userinfo?.sub);
 
-  // Icon 은 색 값을 받는다: --color-muted / --color-error-text 와 같은 값
-  const isDark = colorScheme === 'dark';
-  const mutedColor = isDark ? '#a6a6a6' : '#656565';
-  const errorColor = isDark ? '#ffaea7' : '#a81c23';
   // 불러오는 동안은 로그인 정보의 이름으로 먼저 보여 준다
   const name = user?.username ?? userinfo?.name;
   const groups = user?.groups ?? [];
@@ -59,7 +55,7 @@ export default function ProfileCard() {
           accessibilityElementsHidden
           importantForAccessibility="no-hide-descendants"
         >
-          <Icon name="users" size={16} color={mutedColor} />
+          <Icon name="users" size={16} color={colors.muted} />
           {/* 실제 칩과 같은 글자·여백으로 높이를 맞춘다: 글자 크기 설정이 바뀌어도 같다 */}
           {['w-20', 'w-14'].map((width) => (
             <View key={width} className={cx('rounded-inner bg-bubble-in dark:bg-bubble-in-dark px-2 py-1', width)}>
@@ -71,7 +67,7 @@ export default function ProfileCard() {
 
       {groups.length > 0 && (
         <View className="flex-row flex-wrap items-center gap-1.5">
-          <Icon name="users" size={16} color={mutedColor} />
+          <Icon name="users" size={16} color={colors.muted} />
           {groups.map(({ id, isLeader, group }) => (
             <View
               key={id}
@@ -105,7 +101,7 @@ export default function ProfileCard() {
           ])
         }
       >
-        <Icon name="logout" size={16} color={errorColor} />
+        <Icon name="logout" size={16} color={colors.errorText} />
         <Text className="text-error-text dark:text-error-text-dark text-sm font-semibold">{t('settings.logout')}</Text>
       </Pressable>
     </View>

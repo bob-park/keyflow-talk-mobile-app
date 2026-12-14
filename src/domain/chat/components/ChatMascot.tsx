@@ -24,19 +24,24 @@ const FLOAT_MS = 1600;
 const FLOAT_PX = 7;
 const BLINK_EVERY_MS = 4600;
 const BLINK_MS = 140;
+// 끝없이 움직이지 않는다(WCAG 2.2.2): 약 6초 떠 있고 한 번 깜빡인 뒤 쉬고, 누르면 다시 움직인다
+const IDLE_FLOATS = 2;
+const IDLE_BLINKS = 1;
 const EASE_OUT = Easing.bezier(0.2, 0.8, 0.2, 1);
 const EASE_SPRING = Easing.bezier(0.2, 0.9, 0.3, 1.2);
 const TRICKS = ['jump', 'spin', 'jelly', 'giggle', 'wow'] as const;
 type Trick = (typeof TRICKS)[number];
 
 /**
- * 방을 고르지 않았을 때 보이는 말풍선 캐릭터(데스크탑과 같은 모양). 둥실 떠 있고 가끔 눈을 깜빡이며, 누르면 다섯 가지 재주 중
+ * 방을 고르지 않았을 때 보이는 말풍선 캐릭터(데스크탑과 같은 모양). 잠깐 둥실 떠 있고 눈을 깜빡이며, 누르면 다섯 가지 재주 중
  * 하나를 부린다. 장식이라 화면 낭독기에는 숨긴다. 동작 줄이기 설정이면 움직이지 않는다.
  * 데스크탑의 "눈이 포인터를 따라감"은 터치 화면에 포인터가 없어 뺐다
  */
 export default function ChatMascot() {
   // state
   const [busy, setBusy] = useState<boolean>(false);
+  // 누를 때마다 올려 떠 있기·깜빡임을 다시 시작한다
+  const [idleRun, setIdleRun] = useState<number>(0);
 
   // hooks
   const { colorScheme } = useColorScheme();
@@ -66,7 +71,7 @@ export default function ChatMascot() {
         withTiming(-FLOAT_PX, { duration: FLOAT_MS, easing: Easing.inOut(Easing.ease) }),
         withTiming(0, { duration: FLOAT_MS, easing: Easing.inOut(Easing.ease) }),
       ),
-      -1,
+      IDLE_FLOATS,
     );
     blink.value = withRepeat(
       withSequence(
@@ -74,7 +79,7 @@ export default function ChatMascot() {
         withTiming(0.08, { duration: BLINK_MS }),
         withTiming(1, { duration: BLINK_MS }),
       ),
-      -1,
+      IDLE_BLINKS,
     );
 
     return () => {
@@ -84,7 +89,7 @@ export default function ChatMascot() {
       float.value = 0;
       blink.value = 1;
     };
-  }, [reduceMotion, focused]);
+  }, [reduceMotion, focused, idleRun]);
 
   // handle
   const done = () => setBusy(false);
@@ -146,6 +151,7 @@ export default function ChatMascot() {
     // 재주 하나가 끝나기 전에는 다음 재주를 받지 않는다(데스크탑과 같다)
     if (busy || reduceMotion) return;
     setBusy(true);
+    setIdleRun((n) => n + 1);
     rotate.value = 0;
     play(TRICKS[Math.floor(Math.random() * TRICKS.length)]);
   };

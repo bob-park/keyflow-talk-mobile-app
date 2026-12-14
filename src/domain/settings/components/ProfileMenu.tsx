@@ -10,9 +10,9 @@ import { useUserDetail } from '@/domain/users/queries/userDetail';
 import UserAvatar from '@/shared/components/avatar/UserAvatar';
 import Icon from '@/shared/components/icons/Icon';
 import BottomSheet from '@/shared/components/sheet/BottomSheet';
+import useIconColors from '@/shared/hooks/useIconColors';
 import { AuthContext } from '@/shared/providers/auth/AuthProvider';
 
-import { useColorScheme } from 'nativewind';
 import { useTranslation } from 'react-i18next';
 
 /** 넓은 화면 사이드바 아래의 내 프로필 줄. 누르면 설정·로그아웃 메뉴가 올라온다 */
@@ -25,17 +25,12 @@ export default function ProfileMenu() {
 
   // hooks
   const { t } = useTranslation();
-  const { colorScheme } = useColorScheme();
+  const colors = useIconColors();
   const router = useRouter();
 
   // queries
   const { user } = useUserDetail(userinfo?.sub);
 
-  // Icon 은 색 값을 받는다: --color-content / --color-muted / --color-error 와 같은 값
-  const isDark = colorScheme === 'dark';
-  const contentColor = isDark ? '#ffffff' : '#000000';
-  const mutedColor = isDark ? '#a6a6a6' : '#656565';
-  const errorColor = isDark ? '#ff705d' : '#c9303a';
   const name = user?.username ?? userinfo?.name;
 
   // handle
@@ -72,7 +67,7 @@ export default function ProfileMenu() {
         <Pressable
           className="border-content/10 dark:border-content-dark/10 rounded-element flex-row items-center gap-2 border p-2 active:opacity-60"
           accessibilityRole="button"
-          accessibilityLabel={t('settings.accountMenu')}
+          accessibilityLabel={name ? `${name}, ${t('settings.accountMenu')}` : t('settings.accountMenu')}
           onPress={() => setOpen(true)}
         >
           <UserAvatar userUniqueId={userinfo?.sub} name={name} size={32} />
@@ -86,7 +81,7 @@ export default function ProfileMenu() {
               </Text>
             )}
           </View>
-          <Icon name="chevronUpDown" size={14} color={mutedColor} />
+          <Icon name="chevronUpDown" size={14} color={colors.muted} />
         </Pressable>
       </View>
 
@@ -96,7 +91,7 @@ export default function ProfileMenu() {
           accessibilityRole="menuitem"
           onPress={handleSettings}
         >
-          <Ionicons name="settings-outline" size={20} color={contentColor} />
+          <Ionicons name="settings-outline" size={20} color={colors.content} />
           <Text className="text-content dark:text-content-dark text-base">{t('tabs.settings')}</Text>
         </Pressable>
         <Pressable
@@ -104,8 +99,8 @@ export default function ProfileMenu() {
           accessibilityRole="menuitem"
           onPress={handleLogout}
         >
-          <Icon name="logout" size={20} color={errorColor} />
-          <Text className="text-error dark:text-error-dark text-base">{t('settings.logout')}</Text>
+          <Icon name="logout" size={20} color={colors.errorText} />
+          <Text className="text-error-text dark:text-error-text-dark text-base">{t('settings.logout')}</Text>
         </Pressable>
       </BottomSheet>
     </>

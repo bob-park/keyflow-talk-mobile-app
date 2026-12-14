@@ -154,7 +154,7 @@ export default function MembersPanel({ roomId, onBack, closeIcon = false }: Read
           <Pressable
             className="size-11 items-center justify-center active:opacity-60"
             accessibilityRole="button"
-            accessibilityLabel={closeIcon ? t('chat.closeViewer') : t('chat.back')}
+            accessibilityLabel={closeIcon ? t('chat.closeMembers') : t('chat.back')}
             onPress={onBack}
           >
             <Icon name={closeIcon ? 'close' : 'chevronLeft'} size={22} color={colors.content} />
@@ -186,9 +186,7 @@ export default function MembersPanel({ roomId, onBack, closeIcon = false }: Read
         renderItem={({ item }) => <MemberRow member={item} kickable={canKick(me, item)} onKick={handleKick} />}
         extraData={me}
         ListHeaderComponent={
-          loaded ? (
-            <SectionHead label={`${t('chat.members')} · ${t('chat.memberCount', { count: members.length })}`} />
-          ) : null
+          loaded ? <SectionHead label={t('chat.membersWithCount', { count: members.length })} /> : null
         }
         contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: Math.max(insets.bottom, 16) }}
         ListEmptyComponent={loaded ? null : renderEmpty()}

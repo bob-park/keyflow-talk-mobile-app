@@ -1,6 +1,6 @@
 import { useColorScheme } from 'nativewind';
 
-/** Icon 은 색 값을 받는다: global.css 의 --color-content / muted / on-accent / error 와 같은 값 */
+/** Icon 은 색 값을 받는다: global.css 의 --color-content / muted / on-accent / error / error-text / accent 와 같은 값 */
 export default function useIconColors() {
   // hooks
   const { colorScheme } = useColorScheme();
@@ -12,5 +12,7 @@ export default function useIconColors() {
     muted: isDark ? '#a6a6a6' : '#656565',
     onAccent: isDark ? '#111111' : '#ffffff',
     error: isDark ? '#ff705d' : '#c9303a',
+    errorText: isDark ? '#ffaea7' : '#a81c23',
+    accent: isDark ? '#f1f1f1' : '#1b1b1b',
   };
 }

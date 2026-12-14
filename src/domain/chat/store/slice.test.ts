@@ -25,6 +25,7 @@ void test('chatSessionDefaults resets per-account state', () => {
   assert.deepEqual(d, {
     selectedRoomId: null,
     editingMessageId: null,
+    roomSearch: '',
     connection: 'connecting',
     uploads: {},
     downloads: {},
@@ -79,4 +80,14 @@ void test('setDownload keeps progress by attachment id and forgets it on null', 
   assert.deepEqual(s().downloads, { a2: { received: 0, total: null } });
   s().resetChat();
   assert.deepEqual(s().downloads, {});
+});
+
+void test('the room search survives a layout switch (store, not screen state) and resets on sign-out', () => {
+  const store = newStore();
+  const s = () => store.getState();
+  assert.equal(s().roomSearch, '');
+  s().setRoomSearch('개발');
+  assert.equal(s().roomSearch, '개발');
+  s().resetChat();
+  assert.equal(s().roomSearch, '');
 });

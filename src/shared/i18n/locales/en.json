@@ -16,6 +16,7 @@
     "searchRooms": "Search rooms",
     "newRoom": "New room",
     "emptyRooms": "Create your first room.",
+    "noRoomSelected": "Pick a room to start chatting.",
     "noMatches": "No rooms match your search.",
     "noMessages": "No messages yet",
     "scrollToBottom": "Scroll to bottom",
@@ -50,6 +51,8 @@
     "roomGone": "You can no longer open this room.",
     "reconnecting": "Reconnecting…",
     "members": "Members",
+    "membersWithCount": "Members ({{count}})",
+    "closeMembers": "Close members",
     "memberCount_one": "{{count}} member",
     "memberCount_other": "{{count}} members",
     "readUpTo": "Read up to here",
@@ -149,6 +152,7 @@
     "inviteFailed": "The room was created, but {{names}} couldn't be invited."
   },
   "settings": {
+    "accountMenu": "Account",
     "theme": "Theme",
     "themeSystem": "System",
     "themeLight": "Light",

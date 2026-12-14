@@ -186,17 +186,18 @@ The app consumes Astryx through the `@theme` block in `src/app/global.css`. Nati
 values with the `dark:` prefix (see [NativeWind / Styling](../agents/libs/nativewind.md)), so every
 color token has a `-dark` twin and is always written as a pair: `bg-body dark:bg-body-dark`.
 
-| Utility (light + `dark:…-dark`)           | Astryx token                             | Light         | Dark      |
-| ----------------------------------------- | ---------------------------------------- | ------------- | --------- |
-| `bg-body` (screen background)             | `--color-background-body`                | `#f1f1f1`     | `#1b1b1b` |
-| `bg-surface` (cards, toast, tab bar)      | `--color-background-surface`             | `#ffffff`     | `#262626` |
-| `bg-accent` / `text-accent`               | `--color-accent` / `--color-text-accent` | `#1b1b1b`     | `#f1f1f1` |
-| `text-on-accent`                          | `--color-on-accent`                      | `#ffffff`     | `#111111` |
-| `bg-accent-muted` (busy / muted fill)     | `--color-accent-muted`                   | `#d4d4d4`     | `#474747` |
-| `text-content`                            | `--color-text-primary`                   | `#000000`     | `#ffffff` |
-| `text-content-secondary`                  | `--color-text-secondary`                 | `#474747`     | `#9e9e9e` |
-| `border-divider`                          | `--color-border-emphasized`              | `#d4d4d4`     | `#525252` |
-| `rounded-inner` / `element` / `container` | `--radius-inner / element / container`   | 8 / 12 / 16px | same      |
+| Utility (light + `dark:…-dark`)           | Astryx token                             | Light                 | Dark                  |
+| ----------------------------------------- | ---------------------------------------- | --------------------- | --------------------- |
+| `bg-body` (screen background)             | `--color-background-body`                | `#f1f1f1`             | `#1b1b1b`             |
+| `bg-surface` (cards, toast, tab bar)      | `--color-background-surface`             | `#ffffff`             | `#262626`             |
+| `bg-accent` / `text-accent`               | `--color-accent` / `--color-text-accent` | `#1b1b1b`             | `#f1f1f1`             |
+| `text-on-accent`                          | `--color-on-accent`                      | `#ffffff`             | `#111111`             |
+| `bg-accent-muted` (busy / muted fill)     | `--color-accent-muted`                   | `#d4d4d4`             | `#474747`             |
+| `bg-error` / `text-on-error` (tab badge)  | `--color-error` / `--color-on-error`     | `#c9303a` / `#ffffff` | `#ff705d` / `#111111` |
+| `text-content`                            | `--color-text-primary`                   | `#000000`             | `#ffffff`             |
+| `text-content-secondary`                  | `--color-text-secondary`                 | `#474747`             | `#9e9e9e`             |
+| `border-divider`                          | `--color-border-emphasized`              | `#d4d4d4`             | `#525252`             |
+| `rounded-inner` / `element` / `container` | `--radius-inner / element / container`   | 8 / 12 / 16px         | same                  |
 
 Only the tokens the app uses are registered; add status, disabled, and other tokens to `@theme` (with
 a `-dark` twin) when a screen first needs them.

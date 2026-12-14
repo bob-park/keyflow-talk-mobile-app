@@ -185,6 +185,14 @@ export function bumpsUnread(room: ChatRoom | undefined, message: ChatMessage, my
 }
 
 /**
+ * Whether a realtime message may raise my total unread count: as `bumpsUnread`, plus someone else's message in a room
+ * the list doesn't have yet (the first message right after an invite). Ask before `patchLastMessage`.
+ */
+export function bumpsTotalUnread(room: ChatRoom | undefined, message: ChatMessage, myId: string): boolean {
+  return room ? bumpsUnread(room, message, myId) : message.senderId !== myId;
+}
+
+/**
  * Whether a realtime message is announced in a toast: a person's that bumps unread (someone else's, new, in a listed
  * room), in a room that is neither on screen nor muted. A message that arrives twice (room topic and user queue) is new only
  * the first time. Ask before `patchLastMessage`, as `bumpsUnread`.

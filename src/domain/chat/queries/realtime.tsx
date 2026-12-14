@@ -2,12 +2,13 @@ import { useContext, useEffect, useRef, useState } from 'react';
 
 import { AppState, type AppStateStatus } from 'react-native';
 
-import { useRouter, useSegments } from 'expo-router';
+import { useRouter } from 'expo-router';
 
 import { useQueryClient } from '@tanstack/react-query';
 
 import type { ChatMember, ChatMessage } from '@/domain/chat/apis/chat.dto';
-import { membersQueryKey } from '@/domain/chat/queries/members';
+import { openRoom } from '@/domain/chat/navigation';
+import { membersQueryKey, myUnreadQueryKey } from '@/domain/chat/queries/members';
 import { applyServerMessage, messagesQueryKey, restartFirstLoad } from '@/domain/chat/queries/messages';
 import {
   isChatMember,
@@ -27,6 +28,7 @@ import { useStore } from '@/shared/store/rootStore';
 import { applyMemberEvent, withMemberNulls } from '@/utils/members';
 import { isCatchUp, withMessageNulls } from '@/utils/messages';
 import {
+  bumpsTotalUnread,
   directPartnerId,
   hasRoom,
   mapRoomPages,
@@ -67,15 +69,14 @@ export default function useChatEvents() {
   // hooks
   const queryClient = useQueryClient();
   const router = useRouter();
-  const segments: string[] = useSegments();
   const { t } = useTranslation();
 
   // ref
   // The handlers below are set up once; they read my id as of each event.
   const myIdRef = useRef(myId);
   myIdRef.current = myId;
-  const toastRef = useRef({ showToast, router, t, segments });
-  toastRef.current = { showToast, router, t, segments };
+  const toastRef = useRef({ showToast, router, t });
+  toastRef.current = { showToast, router, t };
 
   // state
   const [socket] = useState(() =>
@@ -116,23 +117,19 @@ export default function useChatEvents() {
       const me = room ? myMember(room, members, myIdRef.current) : null;
       const { selectedRoomId, userinfo } = useStore.getState();
       const toasts = toastsMessage(room, message, myIdRef.current, selectedRoomId, me?.muted ?? false);
+      const bumpsTotal = bumpsTotalUnread(room, message, myIdRef.current);
       applyServerMessage(queryClient, roomId, message, { myId: myIdRef.current });
+      // Joins a read already under way, so a burst of messages costs one request at a time.
+      if (bumpsTotal) queryClient.invalidateQueries({ queryKey: myUnreadQueryKey }, { cancelRefetch: false });
       if (room && toasts) {
-        const { showToast, router, t } = toastRef.current;
+        const { showToast, t } = toastRef.current;
         // The rooms list's title and preview, from what is cached: a direct room shows the partner's name.
         const partnerId = directPartnerId(members ?? [], me?.userId);
         const partner = partnerId ? queryClient.getQueryData(userSummaryQuery(partnerId).queryKey) : undefined;
         showToast({
           title: roomDisplayTitle(room.title, userinfo?.name ?? null, partner?.username),
           description: message.type === 'FILE' ? t('chat.attachment') : (message.contents ?? ''),
-          onPress: () => {
-            // A room already in the chats stack (with its members, invite or viewer screens) is taken off first, so
-            // the new room replaces it and back goes to the list.
-            if (useStore.getState().selectedRoomId && toastRef.current.segments.includes('chats')) {
-              router.dismissTo('/chats');
-            }
-            router.push({ pathname: '/chats/[roomId]', params: { roomId } }, { dangerouslySingular: true });
-          },
+          onPress: () => openRoom(toastRef.current.router, roomId),
         });
       }
       // After the apply, and joining a rooms read it has just restarted, so one message costs one request.

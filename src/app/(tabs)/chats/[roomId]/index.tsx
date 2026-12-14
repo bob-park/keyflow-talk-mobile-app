@@ -13,10 +13,14 @@ import MessageActionsSheet from '@/domain/chat/components/MessageActionsSheet';
 import MessageList from '@/domain/chat/components/MessageList';
 import RoomActionsSheet from '@/domain/chat/components/RoomActionsSheet';
 import RoomHeader from '@/domain/chat/components/RoomHeader';
+import { CARD_MARGIN } from '@/domain/chat/components/WideShell';
 import { abortDownloads } from '@/domain/chat/queries/attachments';
 import { membersQuery, membersQueryKey } from '@/domain/chat/queries/members';
 import { messagesQueryKey, useMessages } from '@/domain/chat/queries/messages';
 import { useRooms } from '@/domain/chat/queries/rooms';
+import useDismissRoomPushes from '@/domain/notifications/hooks/useDismissRoomPushes';
+import useWideLayout from '@/shared/hooks/useWideLayout';
+import useWindowInsets from '@/shared/hooks/useWindowInsets';
 import { useStore } from '@/shared/store/rootStore';
 import { activeMembers } from '@/utils/members';
 import { isForbiddenOrGone } from '@/utils/messages';
@@ -44,6 +48,9 @@ export default function ChatRoom() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const queryClient = useQueryClient();
+  const wide = useWideLayout();
+  const windowInsets = useWindowInsets();
+  useDismissRoomPushes(roomId);
 
   // queries
   const { rooms, settled } = useRooms('');
@@ -114,7 +121,8 @@ export default function ChatRoom() {
       <RoomHeader
         title={view?.title ?? ''}
         memberCount={members ? activeMembers(members).length : undefined}
-        onBack={handleBack}
+        // 넓은 화면은 사이드바에서 방을 바꾼다: 뒤로 가기가 없다. 멤버는 넓은 화면에서 모달로 뜬다(chats/_layout)
+        onBack={wide ? undefined : handleBack}
         onMembers={() => router.push({ pathname: '/chats/[roomId]/members', params: { roomId } })}
         onMore={view?.me ? () => setMenuOpen(true) : undefined}
       />
@@ -127,6 +135,8 @@ export default function ChatRoom() {
         contentContainerStyle={{ flex: 1 }}
         // Android 도 edge-to-edge 라 adjustResize 로 창이 줄지 않는다: 같은 방식으로 올린다
         behavior="position"
+        // 키보드 위치는 창 기준이다: 넓은 화면은 카드가 창 위쪽에서 떨어진 만큼 더한다
+        keyboardVerticalOffset={wide ? windowInsets.top + CARD_MARGIN : 0}
       >
         <MessageList roomId={roomId} onActions={setActionsFor} />
         <View style={{ paddingBottom: keyboardShown ? 8 : Math.max(insets.bottom, 12) }}>

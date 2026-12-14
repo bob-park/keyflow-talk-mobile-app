@@ -43,15 +43,14 @@ const toastConfig: ToastConfig = {
   ),
 };
 
+// Only asked while the app is in the foreground, where the websocket toast already announces new messages.
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
-    shouldPlaySound: true,
-    shouldSetBadge: true,
-    shouldShowBanner: true,
-    shouldShowList: true,
+    shouldPlaySound: false,
+    shouldSetBadge: false,
+    shouldShowBanner: false,
+    shouldShowList: false,
   }),
-  handleSuccess: (notificationId) => {},
-  handleError: (notificationId, error) => {},
 });
 
 interface NotificationContextType {
@@ -91,22 +90,6 @@ export default function NotificationProvider({ children }: Readonly<{ children: 
       // init
       handleInit();
     }
-
-    const receivedListener = Notifications.addNotificationReceivedListener((notification) => {
-      showToast({
-        id: notification.request.identifier,
-        title: notification.request.content.title || 'On Time 알리미',
-        description: notification.request.content.body || '',
-        read: false,
-      });
-    });
-
-    const responseReceivedListener = Notifications.addNotificationResponseReceivedListener((response) => {});
-
-    return () => {
-      responseReceivedListener.remove();
-      receivedListener.remove();
-    };
   }, [userinfo]);
 
   // handle
@@ -132,7 +115,8 @@ export default function NotificationProvider({ children }: Readonly<{ children: 
       return Linking.openSettings();
     }
 
-    if (!Device.isDevice) {
+    // An Android emulator with Google Play gets an FCM token; the iOS simulator is tested with `xcrun simctl push`.
+    if (!Device.isDevice && Device.osName !== 'Android') {
       console.warn('no device');
       return;
     }
@@ -145,8 +129,11 @@ export default function NotificationProvider({ children }: Readonly<{ children: 
       .then((data) => data.data)
       .catch((err) => console.error(err));
 
+    // No token (an emulator without Google Play, no network): nothing to register.
+    if (!token) return;
+
     isLoggedIn &&
-      createUserNotification({ type: Device.osName === 'iOS' ? 'IOS' : 'ANDROID', notificationToken: token || '' });
+      createUserNotification({ type: Device.osName === 'iOS' ? 'IOS' : 'ANDROID', notificationToken: token });
   };
 
   const handleUpdateUserProviderId = (id: string) => {

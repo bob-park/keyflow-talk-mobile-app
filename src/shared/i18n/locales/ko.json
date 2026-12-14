@@ -16,6 +16,7 @@
     "searchRooms": "대화방 검색",
     "newRoom": "새 대화방",
     "emptyRooms": "첫 대화방을 만들어 보세요.",
+    "noRoomSelected": "대화방을 골라 대화를 시작해 보세요.",
     "noMatches": "검색과 일치하는 대화방이 없어요.",
     "noMessages": "아직 메시지가 없어요",
     "scrollToBottom": "맨 아래로",
@@ -49,6 +50,8 @@
     "roomGone": "이 대화방에 더 이상 들어갈 수 없어요.",
     "reconnecting": "다시 연결하는 중…",
     "members": "멤버",
+    "membersWithCount": "멤버 {{count}}명",
+    "closeMembers": "멤버 닫기",
     "memberCount_other": "{{count}}명",
     "readUpTo": "여기까지 읽었습니다.",
     "sendFailed": "전송 실패",
@@ -145,6 +148,7 @@
     "inviteFailed": "대화방은 만들었지만 {{names}} 님을 초대하지 못했어요."
   },
   "settings": {
+    "accountMenu": "내 계정",
     "theme": "테마",
     "themeSystem": "시스템",
     "themeLight": "라이트",

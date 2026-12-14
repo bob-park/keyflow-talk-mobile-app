@@ -3,7 +3,7 @@ import api, { generateAuthHeader } from '@/shared/api';
 import { AuthRequestHeader } from '@/shared/api/common.dto';
 
 export async function getUserNotifications({ userUniqueId }: { userUniqueId: string }) {
-  return api.get(`api/v1/users/${userUniqueId}/notification`).json<UserNotificationProvider[]>();
+  return api.get(`api/v2/users/${userUniqueId}/notification`).json<UserNotificationProvider[]>();
 }
 
 export async function createUserNotification(
@@ -19,7 +19,7 @@ export async function createUserNotification(
   },
 ) {
   return api
-    .post(`api/v1/users/${userUniqueId}/notification`, {
+    .post(`api/v2/users/${userUniqueId}/notification`, {
       headers: generateAuthHeader(accessToken),
       json: { type, options: { token: notificationToken } },
     })
@@ -36,7 +36,7 @@ export async function updateUserNotificationProvider({
   enabled: boolean;
 }) {
   return api
-    .put(`api/v1/users/${userUniqueId}/notification/${userProviderId}`, {
+    .put(`api/v2/users/${userUniqueId}/notification/${userProviderId}`, {
       json: { enabled },
     })
     .json<UserNotificationProvider>();
@@ -49,5 +49,5 @@ export async function deleteUserNotificationProvider({
   userUniqueId: string;
   userProviderId: string;
 }) {
-  return api.delete(`api/v1/users/${userUniqueId}/notification/${userProviderId}`).json<{ id: string }>();
+  return api.delete(`api/v2/users/${userUniqueId}/notification/${userProviderId}`).json<{ id: string }>();
 }

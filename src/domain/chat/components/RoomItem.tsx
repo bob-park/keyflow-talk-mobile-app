@@ -9,13 +9,13 @@ import AvatarStack from '@/domain/users/components/AvatarStack';
 import UserAvatar from '@/shared/components/avatar/UserAvatar';
 import Icon from '@/shared/components/icons/Icon';
 import type { IconName } from '@/shared/components/icons/Icon';
+import useIconColors from '@/shared/hooks/useIconColors';
 import { parseServerDate, relativeTime } from '@/utils/relativeTime';
 import type { TimeDict } from '@/utils/relativeTime';
 import { unreadBadge } from '@/utils/rooms';
 import type { RoomView } from '@/utils/rooms';
 
 import cx from 'classnames';
-import { useColorScheme } from 'nativewind';
 import { useTranslation } from 'react-i18next';
 
 interface RoomItemProps {
@@ -28,6 +28,8 @@ interface RoomItemProps {
   onSwipeOpen: (row: SwipeableMethods) => void;
   /** 밀어 연 버튼이 닫혔을 때 */
   onSwipeClose: (row: SwipeableMethods) => void;
+  /** 넓은 화면에서 오른쪽에 열려 있는 방 */
+  selected?: boolean;
 }
 
 /**
@@ -42,13 +44,14 @@ export default function RoomItem({
   onLongPress,
   onSwipeOpen,
   onSwipeClose,
+  selected = false,
 }: Readonly<RoomItemProps>) {
   // ref
   const rowRef = useRef<SwipeableMethods>(null);
 
   // hooks
   const { t } = useTranslation();
-  const { colorScheme } = useColorScheme();
+  const colors = useIconColors();
   const { togglePin, toggleMuted, muting, canLeave, leaveRoom } = useRoomActions(view, {
     onDone: () => rowRef.current?.close(),
   });
@@ -69,10 +72,6 @@ export default function RoomItem({
   const when = lastDate ? relativeTime(lastDate, now, time) : '';
   const badge = unreadBadge(unread);
   const muted = me?.muted ?? false;
-  const isDark = colorScheme === 'dark';
-  // Icon 은 색 값을 받는다: --color-muted / --color-on-accent 와 같은 값
-  const mutedColor = isDark ? '#a6a6a6' : '#656565';
-  const onAccentColor = isDark ? '#111111' : '#ffffff';
   const pinLabel = view.pinned ? t('chat.unpin') : t('chat.pin');
   const muteLabel = muted ? t('chat.unmute') : t('chat.mute');
 
@@ -122,7 +121,7 @@ export default function RoomItem({
       ref={rowRef}
       renderLeftActions={() => (
         <View className="w-16 items-center justify-center">
-          {circle('pin', onAccentColor, 'bg-accent dark:bg-accent-dark', pinLabel, togglePin)}
+          {circle('pin', colors.onAccent, 'bg-accent dark:bg-accent-dark', pinLabel, togglePin)}
         </View>
       )}
       // 내 멤버 정보가 없으면 버튼이 없다: 빈 영역이 열리지 않게 넘기지 않는다
@@ -149,14 +148,22 @@ export default function RoomItem({
       {/* 누를 때 흐려지는 건 안쪽만: 바깥 배경은 불투명하게 남아 뒤의 버튼 영역을 가린다 */}
       <View className="bg-body dark:bg-body-dark">
         <Pressable
-          className="flex-row items-center gap-2.5 px-4 py-3 active:opacity-60"
+          className={cx(
+            'flex-row items-center gap-2.5 px-4 py-3 active:opacity-60',
+            selected && 'bg-content/10 dark:bg-content-dark/10',
+          )}
           accessibilityRole="button"
+          accessibilityState={{ selected }}
           accessibilityLabel={label}
           accessibilityActions={actions}
           onAccessibilityAction={(e) => handleAction(e.nativeEvent.actionName)}
           onPress={() => onPress(view)}
           onLongPress={() => onLongPress(view)}
         >
+          {/* 채우기만으로는 대비가 약하다(데스크탑과 같은 10%): 왼쪽 막대로 한 번 더 알린다 */}
+          {selected && (
+            <View className="bg-accent dark:bg-accent-dark absolute top-2 bottom-2 left-0 w-[3px] rounded-r-full" />
+          )}
           {members.length > 0 && avatarIds.length > 0 ? (
             <AvatarStack userIds={avatarIds} />
           ) : (
@@ -167,7 +174,7 @@ export default function RoomItem({
               <Text className="text-content dark:text-content-dark shrink text-sm font-semibold" numberOfLines={1}>
                 {title}
               </Text>
-              {muted && <Icon name="bellOff" size={13} color={mutedColor} />}
+              {muted && <Icon name="bellOff" size={13} color={colors.muted} />}
               <Text className="text-muted dark:text-muted-dark ml-auto text-xs tabular-nums">{when}</Text>
             </View>
             <View className="mt-0.5 flex-row items-center gap-1.5">

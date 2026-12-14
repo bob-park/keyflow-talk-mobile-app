@@ -1,4 +1,6 @@
-import { Pressable, Text, View } from 'react-native';
+import { useEffect, useRef } from 'react';
+
+import { AccessibilityInfo, Platform, Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import Icon from '@/shared/components/icons/Icon';
@@ -11,7 +13,8 @@ interface RoomHeaderProps {
   title: string;
   /** 방에 남아 있는 멤버 수; 불러오기 전엔 `undefined` */
   memberCount: number | undefined;
-  onBack: () => void;
+  /** 없으면 뒤로 가기 버튼을 숨긴다(넓은 화면: 방은 사이드바에서 바꾼다) */
+  onBack?: () => void;
   onMembers: () => void;
   /** 방 메뉴; 내 멤버를 알기 전엔 없다 */
   onMore?: () => void;
@@ -27,19 +30,36 @@ export default function RoomHeader({ title, memberCount, onBack, onMembers, onMo
   const colors = useIconColors();
   const insets = useSafeAreaInsets();
 
+  // ref
+  const prevConnectionRef = useRef(connection);
+
+  // useEffect
+  // 연결이 끊기면 화면 낭독기에도 알린다: Android 는 아래 live region 이, iOS 는 여기서 읽는다
+  useEffect(() => {
+    const wasConnected = prevConnectionRef.current === 'connected';
+    prevConnectionRef.current = connection;
+    if (Platform.OS === 'ios' && wasConnected && connection !== 'connected') {
+      AccessibilityInfo.announceForAccessibility(t('chat.reconnecting'));
+    }
+  }, [connection]);
+
   return (
     <View
       className="border-content/10 dark:border-content-dark/10 flex-row items-center gap-1 border-b pr-1 pb-1"
       style={{ paddingTop: insets.top }}
     >
-      <Pressable
-        className="size-11 items-center justify-center active:opacity-60"
-        accessibilityRole="button"
-        accessibilityLabel={t('chat.closeRoom')}
-        onPress={onBack}
-      >
-        <Icon name="chevronLeft" size={22} color={colors.content} />
-      </Pressable>
+      {onBack ? (
+        <Pressable
+          className="size-11 items-center justify-center active:opacity-60"
+          accessibilityRole="button"
+          accessibilityLabel={t('chat.closeRoom')}
+          onPress={onBack}
+        >
+          <Icon name="chevronLeft" size={22} color={colors.content} />
+        </Pressable>
+      ) : (
+        <View className="w-3" />
+      )}
       <Text
         className="text-content dark:text-content-dark min-w-0 shrink text-base font-semibold"
         accessibilityRole="header"
@@ -49,7 +69,11 @@ export default function RoomHeader({ title, memberCount, onBack, onMembers, onMo
       </Text>
       {connection !== 'connected' && (
         // 점만으로는 밝은 바탕에서 약하다: 글로도 알린다
-        <View className="min-w-0 shrink flex-row items-center gap-1.5 pl-1" accessibilityRole="text">
+        <View
+          className="min-w-0 shrink flex-row items-center gap-1.5 pl-1"
+          accessibilityRole="text"
+          accessibilityLiveRegion="polite"
+        >
           <View className="bg-warning dark:bg-warning-dark size-2 rounded-full" />
           <Text className="text-muted dark:text-muted-dark text-xs" numberOfLines={1}>
             {t('chat.reconnecting')}
@@ -60,9 +84,7 @@ export default function RoomHeader({ title, memberCount, onBack, onMembers, onMo
         className="ml-auto h-11 min-w-11 flex-row items-center justify-center gap-1 pl-2 active:opacity-60"
         accessibilityRole="button"
         accessibilityLabel={
-          memberCount === undefined
-            ? t('chat.members')
-            : `${t('chat.members')} ${t('chat.memberCount', { count: memberCount })}`
+          memberCount === undefined ? t('chat.members') : t('chat.membersWithCount', { count: memberCount })
         }
         onPress={onMembers}
       >

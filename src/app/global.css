@@ -48,12 +48,19 @@
   --color-warning-text-dark: #eec448;
   --color-error: #c9303a;
   --color-error-dark: #ff705d;
+  --color-on-error: #ffffff;
+  --color-on-error-dark: #111111;
   --color-error-muted: #ffc4be;
   --color-error-muted-dark: #ff98903d;
   --color-error-text: #a81c23;
   --color-error-text-dark: #ffaea7;
 
   /* 채팅 */
+  /* 방을 고르지 않았을 때의 마스코트(데스크탑과 같은 값). 눈은 테마와 상관없이 흰 눈·검은 눈동자 */
+  --color-mascot: #e2e2e2;
+  --color-mascot-dark: #474747;
+  --color-mascot-eye: #ffffff;
+  --color-mascot-pupil: #1b1b1b;
   --color-bubble-in: #0000000f;
   --color-bubble-in-dark: #ffffff1a;
   --color-slash: #919191;

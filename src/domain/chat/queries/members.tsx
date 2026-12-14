@@ -2,15 +2,17 @@ import { useEffect, useRef, useState } from 'react';
 
 import { Alert } from 'react-native';
 
+import * as Notifications from 'expo-notifications';
 import { useIsFocused } from 'expo-router';
 
 import { queryOptions, useIsMutating, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { DefaultError, QueryClient } from '@tanstack/react-query';
 
-import { inviteMember, kickMember, listMembers, markRead, updateMember } from '@/domain/chat/apis/chat';
+import { getMyUnread, inviteMember, kickMember, listMembers, markRead, updateMember } from '@/domain/chat/apis/chat';
 import type { ChatMember } from '@/domain/chat/apis/chat.dto';
 import useAppActive from '@/shared/hooks/useAppActive';
 import { isForbiddenOrGone, markReadTarget } from '@/utils/messages';
+import { iconBadgeCount } from '@/utils/push';
 import { mapRoomPages } from '@/utils/rooms';
 import type { RoomPages } from '@/utils/rooms';
 import { createThrottle } from '@/utils/throttle';
@@ -23,6 +25,32 @@ const MARK_READ_THROTTLE_MS = 1000;
 export const membersQueryKey = (roomId: string) => ['chat', 'members', roomId];
 /** My unread count in the room: loaded from the server, then kept current by realtime messages and mark-read. */
 export const unreadQueryKey = (roomId: string) => ['chat', 'unread', roomId];
+
+/** My unread count across all rooms: under the `['chat', 'unread']` prefix, so a socket catch-up reloads it too. */
+export const myUnreadQueryKey = ['chat', 'unread', 'me'];
+
+/**
+ * Mount once, in the signed-in area: keeps the app icon badge at my total unread count, and returns that count for the
+ * chats tab. Unmounting is sign-out.
+ */
+export function useIconBadge(): number | undefined {
+  // queries
+  const { data } = useQuery({ queryKey: myUnreadQueryKey, queryFn: getMyUnread, refetchOnWindowFocus: true });
+
+  // useEffect
+  useEffect(() => {
+    if (data === undefined) return;
+    Notifications.setBadgeCountAsync(iconBadgeCount(data)).catch(() => {});
+  }, [data]);
+
+  useEffect(
+    () => () => {
+      Notifications.setBadgeCountAsync(0).catch(() => {});
+    },
+    [],
+  );
+  return data;
+}
 
 export function membersQuery(roomId: string) {
   return queryOptions({ queryKey: membersQueryKey(roomId), queryFn: () => listMembers(roomId) });
@@ -180,6 +208,7 @@ export function useMarkRead(roomId: string, myId: string, seenId: string | null)
     // The cancel above may have dropped a refetch (say, after a mute toggle), so reload either way.
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey: membersQueryKey(roomId) });
+      queryClient.invalidateQueries({ queryKey: myUnreadQueryKey });
     },
   });
 

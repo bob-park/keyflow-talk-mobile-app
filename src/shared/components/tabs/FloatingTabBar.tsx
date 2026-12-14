@@ -13,10 +13,13 @@ import { GlassView, isLiquidGlassAvailable } from 'expo-glass-effect';
 import type { BottomTabBarProps } from 'expo-router/js-tabs';
 import { getFocusedRouteNameFromRoute } from 'expo-router/react-navigation';
 
+import useIconColors from '@/shared/hooks/useIconColors';
+import useWideLayout from '@/shared/hooks/useWideLayout';
 import { BASE } from '@/utils/fontScale';
 
 import cx from 'classnames';
 import { VariableContextProvider, useColorScheme } from 'nativewind';
+import { useTranslation } from 'react-i18next';
 
 const MAX_ITEM_WIDTH = 112;
 // 탭 바 양옆에 남기는 화면 여백
@@ -48,6 +51,9 @@ export default function FloatingTabBar({
   // hooks
   const { colorScheme } = useColorScheme();
   const { width } = useWindowDimensions();
+  const { t } = useTranslation();
+  const wide = useWideLayout();
+  const colors = useIconColors();
 
   // 탭이 많아도 화면 밖으로 나가지 않게, 좁은 화면에서는 탭 너비를 줄인다
   const count = state.routes.length;
@@ -144,6 +150,8 @@ export default function FloatingTabBar({
   // 탭 안 stack 의 첫 화면에서만 보인다: 대화방·새 방·초대·멤버·이미지 보기에서는 숨긴다
   const nested = getFocusedRouteNameFromRoute(state.routes[state.index]);
   if (nested !== undefined && nested !== 'index') return null;
+  // 넓은 화면은 사이드바가 탭을 대신한다
+  if (wide) return null;
 
   // 탭 이름은 글자 크기가 고정이다: 앱 설정은 기준 크기로 되돌리고, OS 글자 크기는 label 의 allowFontScaling={false} 로 막는다
   return (
@@ -155,6 +163,7 @@ export default function FloatingTabBar({
       >
         <View
           ref={barRef}
+          accessibilityRole="tablist"
           // 끌기 첫 순간부터 맞는 위치를 쓰도록 미리 재 둔다(화면 회전·크기 변경 때도 다시 잰다)
           onLayout={() => barRef.current?.measureInWindow((x: number) => (barXRef.current = x))}
           {...panResponder.panHandlers}
@@ -194,7 +203,8 @@ export default function FloatingTabBar({
             {state.routes.map((route, index) => {
               const { options } = descriptors[route.key];
               const focused = state.index === index;
-              const color = focused ? (isDark ? '#f1f1f1' : '#1b1b1b') : isDark ? '#a6a6a6' : '#656565';
+              const color = focused ? colors.accent : colors.muted;
+              const badge = options.tabBarBadge === undefined ? null : String(options.tabBarBadge);
 
               return (
                 <TouchableOpacity
@@ -203,10 +213,27 @@ export default function FloatingTabBar({
                   style={{ width: itemWidth, minHeight: ITEM_HEIGHT }}
                   accessibilityRole="tab"
                   accessibilityState={{ selected: focused }}
-                  accessibilityLabel={options.title}
+                  accessibilityLabel={badge ? `${options.title}, ${t('chat.unread', { n: badge })}` : options.title}
                   onPress={() => handleSelect(index)}
                 >
-                  {options.tabBarIcon?.({ focused, color, size: 24 })}
+                  <View>
+                    {options.tabBarIcon?.({ focused, color, size: 24 })}
+                    {badge && (
+                      // 아이콘 오른쪽 위에 걸친다. 둘레는 탭 바 바탕색으로 둘러 아이콘과 떨어져 보이게 한다
+                      <View
+                        className="bg-error dark:bg-error-dark absolute h-[18px] min-w-[18px] items-center justify-center rounded-full px-[5px]"
+                        style={{ top: -6, left: 14, borderWidth: 2, borderColor: isDark ? '#262626' : '#ffffff' }}
+                      >
+                        <Text
+                          className="text-on-error dark:text-on-error-dark text-[11px] font-bold"
+                          numberOfLines={1}
+                          allowFontScaling={false}
+                        >
+                          {badge}
+                        </Text>
+                      </View>
+                    )}
+                  </View>
                   <Text
                     className={cx('text-xs', focused ? 'font-semibold' : 'font-medium')}
                     style={{ color }}

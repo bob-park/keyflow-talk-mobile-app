@@ -38,6 +38,12 @@ export async function listRooms(title: string | null, page = 0) {
   return { ...paged, content: (paged.content ?? []).map(roomWithNulls) };
 }
 
+/** My unread messages across every room I'm in. The server counts at most 301 per room. */
+export async function getMyUnread() {
+  const { count } = await api.get('api/v1/chat/rooms/me/unread').json<{ count: number }>();
+  return count;
+}
+
 export async function getRoom(id: string) {
   return roomWithNulls(await api.get(roomUrl(id)).json<ChatRoom>());
 }

@@ -7,7 +7,7 @@ import { useRouter, useSegments } from 'expo-router';
 import { useQueryClient } from '@tanstack/react-query';
 
 import type { ChatMember, ChatMessage } from '@/domain/chat/apis/chat.dto';
-import { membersQueryKey } from '@/domain/chat/queries/members';
+import { membersQueryKey, myUnreadQueryKey } from '@/domain/chat/queries/members';
 import { applyServerMessage, messagesQueryKey, restartFirstLoad } from '@/domain/chat/queries/messages';
 import {
   isChatMember,
@@ -117,6 +117,7 @@ export default function useChatEvents() {
       const { selectedRoomId, userinfo } = useStore.getState();
       const toasts = toastsMessage(room, message, myIdRef.current, selectedRoomId, me?.muted ?? false);
       applyServerMessage(queryClient, roomId, message, { myId: myIdRef.current });
+      queryClient.invalidateQueries({ queryKey: myUnreadQueryKey });
       if (room && toasts) {
         const { showToast, router, t } = toastRef.current;
         // The rooms list's title and preview, from what is cached: a direct room shows the partner's name.

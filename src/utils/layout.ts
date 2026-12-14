@@ -5,3 +5,13 @@ export const WIDE_MIN = 900;
 export function isWideWidth(width: number): boolean {
   return width >= WIDE_MIN;
 }
+
+interface Size {
+  width: number;
+  height: number;
+}
+
+/** Whether the app runs in a window smaller than the screen (iPadOS windows, Split View), where window controls sit top-left. */
+export function isWindowed(window: Size, screen: Size): boolean {
+  return screen.width - window.width >= 1 || screen.height - window.height >= 1;
+}

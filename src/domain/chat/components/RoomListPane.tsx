@@ -1,6 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
 
-import { ActivityIndicator, Pressable, RefreshControl, Text, TextInput, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Dimensions,
+  Pressable,
+  RefreshControl,
+  Text,
+  TextInput,
+  View,
+  useWindowDimensions,
+} from 'react-native';
 import type { SwipeableMethods } from 'react-native-gesture-handler/ReanimatedSwipeable';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -16,16 +25,18 @@ import useTabBarSpace from '@/shared/components/tabs/useTabBarSpace';
 import useTimeDict from '@/shared/hooks/useTimeDict';
 import useWideLayout from '@/shared/hooks/useWideLayout';
 import { useStore } from '@/shared/store/rootStore';
+import { isWindowed } from '@/utils/layout';
 import { roomListRows } from '@/utils/rooms';
 import type { RoomRow, RoomView } from '@/utils/rooms';
 
 import { FlashList } from '@shopify/flash-list';
-import cx from 'classnames';
 import { HTTPError } from 'ky';
 import { useColorScheme } from 'nativewind';
 import { useTranslation } from 'react-i18next';
 
 const SEARCH_DEBOUNCE_MS = 300;
+// iPadOS 창 버튼(●●●)이 차지하는 위쪽 높이
+const WINDOW_CONTROLS_HEIGHT = 28;
 // 상대 시간("n분 전")을 새로 그리는 간격
 const NOW_TICK_MS = 60_000;
 
@@ -56,6 +67,8 @@ export default function RoomListPane() {
   const tabBarSpace = useTabBarSpace();
   const time = useTimeDict();
   const wide = useWideLayout();
+  const windowSize = useWindowDimensions();
+  const windowed = wide && isWindowed(windowSize, Dimensions.get('screen'));
   const segments: string[] = useSegments();
 
   // queries
@@ -149,9 +162,9 @@ export default function RoomListPane() {
   };
 
   return (
-    <View className="flex-1" style={{ paddingTop: insets.top }}>
-      {/* 넓은 화면(iPadOS 창)은 왼쪽 위에 창 버튼이 겹친다: 데스크탑의 신호등 자리처럼 제목을 그 옆으로 민다 */}
-      <View className={cx('flex-row items-center justify-between pr-2', wide ? 'pl-[76px]' : 'pl-4')}>
+    // iPadOS 창(화면보다 작은 창)은 왼쪽 위에 창 버튼이 겹친다: 그 아래로 제목을 내린다. 전체 화면에는 버튼이 없다
+    <View className="flex-1" style={{ paddingTop: insets.top + (windowed ? WINDOW_CONTROLS_HEIGHT : 0) }}>
+      <View className="flex-row items-center justify-between pr-2 pl-4">
         <Text className="text-content dark:text-content-dark text-xl font-semibold" accessibilityRole="header">
           {t('tabs.chats')}
         </Text>

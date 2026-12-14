@@ -22,3 +22,12 @@ Before finishing any code change:
 ## Metro
 
 - `.env` 변경 후에는 `yarn start --clear` 로 Metro 를 재시작한다.
+
+## Push on the iOS simulator
+
+- Needs a dev build (`npx expo run:ios`), not Expo Go.
+- Copy `scripts/push/room.apns`, replace `<roomId>` with a real room id, then run
+  `xcrun simctl push booted com.malgn.keyflow-talk <file>.apns` (or drag the file onto the simulator).
+- `redirect` goes under the top-level `body` key: on iOS, expo-notifications reads a remote push's `data` from there
+  (the Expo push service puts `data` there too).
+- Foreground pushes are silent by design; background or kill the app to see the banner.

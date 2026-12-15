@@ -32,8 +32,9 @@ void test('chatSessionDefaults resets per-account state', () => {
     drafts: {},
     replies: {},
     typing: {},
+    pinnedRoomIds: [],
   });
-  assert.equal('pinnedRoomIds' in d, false);
+  assert.notEqual(chatSessionDefaults().pinnedRoomIds, d.pinnedRoomIds, 'fresh array each call');
   assert.notEqual(chatSessionDefaults().drafts, d.drafts, 'fresh objects each call');
 });
 
@@ -57,18 +58,21 @@ void test('withTyping records when a member last typed and forgets them on null'
   assert.deepEqual(a, { r1: { u1: 5 } }, 'input not mutated');
 });
 
-void test('pins survive sign-out while the session state resets', () => {
+void test('sign-out clears the pins with the rest of the session state', () => {
   const store = newStore();
   const s = () => store.getState();
   s().setRoomPinned('a', true);
   s().setRoomPinned('b', true);
   s().prunePinned(['a']);
+  assert.deepEqual(s().pinnedRoomIds, ['b']);
   s().selectRoom('b');
   s().setDraft('b', 'hi');
   s().resetChat();
-  assert.deepEqual(s().pinnedRoomIds, ['b']);
+  assert.deepEqual(s().pinnedRoomIds, []);
   assert.equal(s().selectedRoomId, null);
   assert.deepEqual(s().drafts, {});
+  s().setRoomPinned('c', true);
+  assert.deepEqual(s().pinnedRoomIds, ['c'], 'pinning works again after sign-out');
 });
 
 void test('setDownload keeps progress by attachment id and forgets it on null', () => {

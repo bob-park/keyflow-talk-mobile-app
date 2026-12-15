@@ -14,6 +14,7 @@ import type { SwipeableMethods } from 'react-native-gesture-handler/ReanimatedSw
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useRouter, useSegments } from 'expo-router';
+import { useScrollToTop } from 'expo-router/react-navigation';
 
 import RoomActionsSheet from '@/domain/chat/components/RoomActionsSheet';
 import RoomItem from '@/domain/chat/components/RoomItem';
@@ -31,6 +32,7 @@ import { roomListRows } from '@/utils/rooms';
 import type { RoomRow, RoomView } from '@/utils/rooms';
 
 import { FlashList } from '@shopify/flash-list';
+import type { FlashListRef } from '@shopify/flash-list';
 import { HTTPError } from 'ky';
 import { useTranslation } from 'react-i18next';
 
@@ -59,6 +61,9 @@ export default function RoomListPane() {
   // ref
   // 밀어서 연 줄은 한 번에 하나만
   const openRowRef = useRef<SwipeableMethods | null>(null);
+  const listRef = useRef<FlashListRef<RoomRow>>(null);
+  // 채팅 탭을 다시 누르면 맨 위로. FlashList 의 scrollToTop 은 그냥 부르면 움직임 없이 건너뛰어서 감싼다
+  const scrollTopRef = useRef({ scrollToTop: () => listRef.current?.scrollToTop({ animated: true }) });
 
   // hooks
   const { t } = useTranslation();
@@ -72,6 +77,7 @@ export default function RoomListPane() {
   const windowed = wide && isWindowed(windowSize, Dimensions.get('screen'));
   const segments: string[] = useSegments();
   const chatsShown = wide && segments.includes('chats');
+  useScrollToTop(scrollTopRef);
 
   // queries
   const { rooms, isLoading, error, hasMore, isLoadingMore, loadMore, refresh } = useRooms(title);
@@ -194,6 +200,7 @@ export default function RoomListPane() {
       </View>
 
       <FlashList<RoomRow>
+        ref={listRef}
         data={rows}
         keyExtractor={(row) => (row.kind === 'room' ? row.view.room.id : `section:${row.id}`)}
         getItemType={(row) => row.kind}

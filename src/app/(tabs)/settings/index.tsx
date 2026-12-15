@@ -1,7 +1,10 @@
+import { useRef } from 'react';
+
 import { ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import Constants from 'expo-constants';
+import { useScrollToTop } from 'expo-router/react-navigation';
 
 import FontSizeOptions from '@/domain/settings/components/FontSizeOptions';
 import LanguageOptions from '@/domain/settings/components/LanguageOptions';
@@ -13,10 +16,15 @@ import useTabBarSpace from '@/shared/components/tabs/useTabBarSpace';
 import { useTranslation } from 'react-i18next';
 
 export default function Settings() {
+  // ref
+  const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
+
   // hooks
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const tabBarSpace = useTabBarSpace();
+  // 설정 탭을 다시 누르면 맨 위로
+  useScrollToTop(scrollRef);
 
   return (
     <View className="bg-body dark:bg-body-dark flex-1" style={{ paddingTop: insets.top }}>
@@ -27,6 +35,7 @@ export default function Settings() {
         </Text>
       </View>
       <ScrollView
+        ref={scrollRef}
         contentContainerClassName="gap-3 px-4 pt-1"
         contentContainerStyle={{ paddingBottom: tabBarSpace }}
         alwaysBounceVertical={false}

@@ -24,6 +24,7 @@ type ChatSession = Pick<
   | 'drafts'
   | 'replies'
   | 'typing'
+  | 'pinnedRoomIds'
 >;
 
 interface ChatState {
@@ -56,12 +57,12 @@ interface ChatState {
   setTyping: (roomId: string, userId: string, at: number | null) => void;
   /** Forgets one room's typing marks, or every room's without an argument. */
   clearTyping: (roomId?: string) => void;
-  /** Rooms pinned on this device, newest pin first. Persisted, and kept by `resetChat`. */
+  /** Rooms pinned on this device, newest pin first. Persisted while signed in; `resetChat` clears them. */
   pinnedRoomIds: string[];
   setRoomPinned: (roomId: string, pinned: boolean) => void;
   /** Unpins rooms that are gone (deleted, or I'm out of them). */
   prunePinned: (ids: string[]) => void;
-  /** Back to `chatSessionDefaults` (sign-out); keeps the pins. */
+  /** Back to `chatSessionDefaults` (sign-out). */
   resetChat: () => void;
 }
 

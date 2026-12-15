@@ -31,7 +31,9 @@
 
 ## 제약
 
-- `resetChat` 은 `realtime.tsx` 의 소켓 effect 정리(= 로그아웃으로 인한 unmount)에서만 불린다. 호출 지점은 늘리지 않는다.
+- `resetChat` 은 `realtime.tsx` 의 소켓 effect 정리(= 로그아웃으로 인한 unmount)에서 불린다.
+- (리뷰 후 수정) 앱 실행 직후 세션이 만료돼 자동 로그아웃되면 채팅 화면이 mount 된 적이 없어 위 정리가 돌지 않는다.
+  그래서 `AuthProvider.logout()` 에서도 `loggedOut()` 직후 `resetChat()` 을 부른다. "호출 지점은 늘리지 않는다" 는 처음 제약은 이 목표와 충돌해 철회했다.
 - UI, 문구, 토큰 변경 없음.
 
 ## 확인

@@ -30,9 +30,11 @@ export function useUserNotification(
 }
 
 export function useUserNotifications({ userUniqueId }: { userUniqueId?: string }) {
+  const { accessToken } = useContext(AuthContext);
+
   const { data, isLoading } = useQuery<UserNotificationProvider[]>({
     queryKey: ['users', userUniqueId, 'notifications', 'providers'],
-    queryFn: () => getUserNotifications({ userUniqueId: userUniqueId || '' }),
+    queryFn: () => getUserNotifications({ accessToken }, { userUniqueId: userUniqueId || '' }),
     enabled: !!userUniqueId,
   });
 
@@ -43,12 +45,14 @@ export function useUpdateUserNotification(
   { userUniqueId }: { userUniqueId: string },
   { onSuccess }: QueryMutationHandle<UserNotificationProvider>,
 ) {
+  const { accessToken } = useContext(AuthContext);
+
   const queryClient = useQueryClient();
 
   const { mutate, isPending } = useMutation({
     mutationKey: ['users', userUniqueId, 'notification', 'update'],
     mutationFn: ({ userProviderId, enabled }: { userProviderId: string; enabled: boolean }) =>
-      updateUserNotificationProvider({ userUniqueId, userProviderId, enabled }),
+      updateUserNotificationProvider({ accessToken }, { userUniqueId, userProviderId, enabled }),
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ['users', userUniqueId, 'notifications'] });
     },

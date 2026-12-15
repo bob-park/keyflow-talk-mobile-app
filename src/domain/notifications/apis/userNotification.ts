@@ -2,8 +2,15 @@ import { NotificationType, UserNotificationProvider } from '@/domain/notificatio
 import api, { generateAuthHeader } from '@/shared/api';
 import { AuthRequestHeader } from '@/shared/api/common.dto';
 
-export async function getUserNotifications({ userUniqueId }: { userUniqueId: string }) {
-  return api.get(`api/v2/users/${userUniqueId}/notification`).json<UserNotificationProvider[]>();
+export async function getUserNotifications(
+  { accessToken }: AuthRequestHeader,
+  { userUniqueId }: { userUniqueId: string },
+) {
+  return api
+    .get(`api/v2/users/${userUniqueId}/notification`, {
+      headers: generateAuthHeader(accessToken),
+    })
+    .json<UserNotificationProvider[]>();
 }
 
 export async function createUserNotification(
@@ -26,28 +33,37 @@ export async function createUserNotification(
     .json<UserNotificationProvider>();
 }
 
-export async function updateUserNotificationProvider({
-  userUniqueId,
-  userProviderId,
-  enabled,
-}: {
-  userUniqueId: string;
-  userProviderId: string;
-  enabled: boolean;
-}) {
+export async function updateUserNotificationProvider(
+  { accessToken }: AuthRequestHeader,
+  {
+    userUniqueId,
+    userProviderId,
+    enabled,
+  }: {
+    userUniqueId: string;
+    userProviderId: string;
+    enabled: boolean;
+  },
+) {
   return api
     .put(`api/v2/users/${userUniqueId}/notification/${userProviderId}`, {
+      headers: generateAuthHeader(accessToken),
       json: { enabled },
     })
     .json<UserNotificationProvider>();
 }
 
-export async function deleteUserNotificationProvider({
-  userUniqueId,
-  userProviderId,
-}: {
-  userUniqueId: string;
-  userProviderId: string;
-}) {
-  return api.delete(`api/v2/users/${userUniqueId}/notification/${userProviderId}`).json<{ id: string }>();
+export async function deleteUserNotificationProvider(
+  { accessToken }: AuthRequestHeader,
+  {
+    userUniqueId,
+    userProviderId,
+  }: {
+    userUniqueId: string;
+    userProviderId: string;
+  },
+) {
+  return api.delete(`api/v2/users/${userUniqueId}/notification/${userProviderId}`, {
+    headers: generateAuthHeader(accessToken),
+  });
 }

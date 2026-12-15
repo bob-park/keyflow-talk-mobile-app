@@ -46,7 +46,7 @@ export function withTyping(
   return Object.keys(room).length > 0 ? { ...rest, [roomId]: room } : rest;
 }
 
-/** The account's chat state as before sign-in. The pins are the device's and stay. */
+/** The account's chat state as before sign-in, pins included. */
 export function chatSessionDefaults(): ChatSession {
   return {
     selectedRoomId: null,
@@ -58,12 +58,12 @@ export function chatSessionDefaults(): ChatSession {
     drafts: {},
     replies: {},
     typing: {},
+    pinnedRoomIds: [],
   };
 }
 
 const createChatSlice: SlicePattern<ChatState, BoundState> = (set) => ({
   ...chatSessionDefaults(),
-  pinnedRoomIds: [],
   selectRoom: (id) =>
     set(
       (state) => {

@@ -61,6 +61,7 @@
   --color-mascot-dark: #474747;
   --color-mascot-eye: #ffffff;
   --color-mascot-pupil: #1b1b1b;
+  /* 값을 바꾸면 useIconColors 의 bubbleIn(surface 위에 얹은 불투명 값)도 같이 바꾼다 */
   --color-bubble-in: #0000000f;
   --color-bubble-in-dark: #ffffff1a;
   --color-slash: #919191;

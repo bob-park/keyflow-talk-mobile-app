@@ -14,7 +14,8 @@ export default function useIconColors() {
     error: isDark ? '#ff705d' : '#c9303a',
     errorText: isDark ? '#ffaea7' : '#a81c23',
     accent: isDark ? '#f1f1f1' : '#1b1b1b',
-    // bubble-in (#0000000f / #ffffff1a) 을 surface 위에 얹은 불투명 값: 접힌 글을 흐리는 그라데이션용
+    // global.css 의 --color-bubble-in (#0000000f / #ffffff1a) 을 surface (#ffffff / #262626) 위에 얹은 불투명 값:
+    // 접힌 글을 흐리는 그라데이션용. 두 토큰 중 하나가 바뀌면 다시 계산한다
     bubbleIn: isDark ? '#3c3c3c' : '#f0f0f0',
   };
 }

@@ -42,7 +42,12 @@ const PATHS = {
 export type IconName = keyof typeof PATHS;
 
 /** Stroke icon. Decorative: give the control around it the accessible name. */
-export default function Icon({ name, size = 16, color }: Readonly<{ name: IconName; size?: number; color: string }>) {
+export default function Icon({
+  name,
+  size = 16,
+  color,
+  strokeWidth = 1.8,
+}: Readonly<{ name: IconName; size?: number; color: string; strokeWidth?: number }>) {
   return (
     <Svg
       width={size}
@@ -50,7 +55,7 @@ export default function Icon({ name, size = 16, color }: Readonly<{ name: IconNa
       viewBox="0 0 24 24"
       fill="none"
       stroke={color}
-      strokeWidth={1.8}
+      strokeWidth={strokeWidth}
       strokeLinecap="round"
       strokeLinejoin="round"
       accessible={false}

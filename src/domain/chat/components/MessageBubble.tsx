@@ -196,7 +196,13 @@ export default function MessageBubble({
         >
           <Text className={cx('text-sm font-bold', textClass)}>{foldLabel}</Text>
           <View style={fold.expanded ? { transform: [{ rotate: '180deg' }] } : undefined}>
-            <Icon name="chevronDown" size={16 * fontScale} color={mine ? colors.onAccent : colors.content} />
+            {/* bold 글씨 옆이라 선을 굵게 한다 */}
+            <Icon
+              name="chevronDown"
+              size={16 * fontScale}
+              color={mine ? colors.onAccent : colors.content}
+              strokeWidth={3}
+            />
           </View>
         </Pressable>
       )}

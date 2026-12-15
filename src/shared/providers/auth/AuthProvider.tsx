@@ -94,6 +94,8 @@ export default function AuthProvider({ children }: Readonly<{ children: React.Re
 
   const userProviderId = useStore((store) => store.userProviderId);
 
+  const setUserProviderId = useStore((store) => store.setUserProviderId);
+
   // queries
   const queryClient = useQueryClient();
 
@@ -211,6 +213,7 @@ export default function AuthProvider({ children }: Readonly<{ children: React.Re
         setAccessToken('');
         setRefreshToken(undefined);
         setExpiredAt(undefined);
+        setUserProviderId(undefined);
       });
     });
   };

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import { Linking, Pressable, Text, View } from 'react-native';
+import { Linking, Pressable, Text, View, useWindowDimensions } from 'react-native';
 
 import { LinearGradient } from 'expo-linear-gradient';
 
@@ -10,6 +10,7 @@ import LinkPreviewCard from '@/domain/chat/components/LinkPreviewCard';
 import ReplyQuote from '@/domain/chat/components/ReplyQuote';
 import Icon from '@/shared/components/icons/Icon';
 import useIconColors from '@/shared/hooks/useIconColors';
+import { useFontScale } from '@/shared/providers/theme/ThemeProvider';
 import { isHttpUrl, previewLink, splitLinks } from '@/utils/links';
 import { isEdited } from '@/utils/messages';
 import { parseServerDate, relativeTime } from '@/utils/relativeTime';
@@ -70,6 +71,8 @@ export default function MessageBubble({
   // hooks
   const { t } = useTranslation();
   const colors = useIconColors();
+  // 흐림 높이와 화살표는 숫자로 정한 크기라 글자 크기 설정과 시스템 배율을 직접 곱한다
+  const fontScale = useFontScale() * useWindowDimensions().fontScale;
 
   // FILE 메시지는 말풍선 대신 사진 그리드·파일 행으로 보인다
   const files = !message.deleted && message.type === 'FILE';
@@ -175,7 +178,7 @@ export default function MessageBubble({
             <LinearGradient
               colors={[`${fadeColor}00`, fadeColor]}
               pointerEvents="none"
-              style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 36 }}
+              style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 36 * fontScale }}
             />
           )}
         </View>
@@ -193,7 +196,7 @@ export default function MessageBubble({
         >
           <Text className={cx('text-sm font-bold', textClass)}>{foldLabel}</Text>
           <View style={fold.expanded ? { transform: [{ rotate: '180deg' }] } : undefined}>
-            <Icon name="chevronDown" size={16} color={mine ? colors.onAccent : colors.content} />
+            <Icon name="chevronDown" size={16 * fontScale} color={mine ? colors.onAccent : colors.content} />
           </View>
         </Pressable>
       )}

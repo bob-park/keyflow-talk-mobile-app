@@ -2,10 +2,14 @@ import { useState } from 'react';
 
 import { Linking, Pressable, Text, View } from 'react-native';
 
+import { LinearGradient } from 'expo-linear-gradient';
+
 import type { ChatMessage } from '@/domain/chat/apis/chat.dto';
 import AttachmentView from '@/domain/chat/components/AttachmentView';
 import LinkPreviewCard from '@/domain/chat/components/LinkPreviewCard';
 import ReplyQuote from '@/domain/chat/components/ReplyQuote';
+import Icon from '@/shared/components/icons/Icon';
+import useIconColors from '@/shared/hooks/useIconColors';
 import { isHttpUrl, previewLink, splitLinks } from '@/utils/links';
 import { isEdited } from '@/utils/messages';
 import { parseServerDate, relativeTime } from '@/utils/relativeTime';
@@ -65,6 +69,7 @@ export default function MessageBubble({
 
   // hooks
   const { t } = useTranslation();
+  const colors = useIconColors();
 
   // FILE 메시지는 말풍선 대신 사진 그리드·파일 행으로 보인다
   const files = !message.deleted && message.type === 'FILE';
@@ -84,6 +89,8 @@ export default function MessageBubble({
   const links = parts.filter((part) => part.kind === 'link').map((part) => part.value);
   const collapsed = fold.overflows && !fold.expanded;
   const editedClass = cx('text-xs', !mine && 'opacity-70');
+  // 접힌 글의 끝을 말풍선 색으로 덮어 흐린다. 받은 말풍선은 반투명이라 surface 위에 얹힌 불투명 값을 쓴다
+  const fadeColor = mine ? colors.accent : colors.bubbleIn;
   const foldLabel = fold.expanded ? t('chat.showLess') : t('chat.showMore');
   // 말풍선이 하나의 VoiceOver 요소라 안쪽 인용·링크는 따로 닿지 않는다: 말풍선의 동작으로 연다
   const a11yActions = [
@@ -131,38 +138,47 @@ export default function MessageBubble({
       {files ? (
         <AttachmentView message={message} mine={mine} onLongPress={hasActions ? () => onActions(message) : undefined} />
       ) : (
-        // 수정되면 새로 그린다: 안쪽 Text(수정됨)가 붙어도 폭을 다시 재지 않아 글이 잘렸다
-        <Text
-          key={message.lastModifiedDate}
-          className={cx('text-sm', textClass)}
-          selectable={false}
-          numberOfLines={collapsed ? MAX_LINES : undefined}
-          // 잘린 뒤에는 줄 수가 MAX_LINES 로만 온다: 한 번 넘친 글은 넘친 채로 둔다
-          onTextLayout={(e) => {
-            if (!message.deleted && !fold.overflows && e.nativeEvent.lines.length > MAX_LINES) {
-              setFoldState({ ...fold, overflows: true });
-            }
-          }}
-        >
-          {message.deleted
-            ? text
-            : parts.map((part, i) =>
-                part.kind === 'link' ? (
-                  <Text
-                    key={i}
-                    className="underline"
-                    accessibilityRole="link"
-                    suppressHighlighting={false}
-                    onPress={() => openLink(part.value)}
-                  >
-                    {part.value}
-                  </Text>
-                ) : (
-                  part.value
-                ),
-              )}
-          {edited && !collapsed && <Text className={editedClass}>{` ${t('chat.edited')}`}</Text>}
-        </Text>
+        <View>
+          {/* 수정되면 새로 그린다: 안쪽 Text(수정됨)가 붙어도 폭을 다시 재지 않아 글이 잘렸다 */}
+          <Text
+            key={message.lastModifiedDate}
+            className={cx('text-sm', textClass)}
+            selectable={false}
+            numberOfLines={collapsed ? MAX_LINES : undefined}
+            // 잘린 뒤에는 줄 수가 MAX_LINES 로만 온다: 한 번 넘친 글은 넘친 채로 둔다
+            onTextLayout={(e) => {
+              if (!message.deleted && !fold.overflows && e.nativeEvent.lines.length > MAX_LINES) {
+                setFoldState({ ...fold, overflows: true });
+              }
+            }}
+          >
+            {message.deleted
+              ? text
+              : parts.map((part, i) =>
+                  part.kind === 'link' ? (
+                    <Text
+                      key={i}
+                      className="underline"
+                      accessibilityRole="link"
+                      suppressHighlighting={false}
+                      onPress={() => openLink(part.value)}
+                    >
+                      {part.value}
+                    </Text>
+                  ) : (
+                    part.value
+                  ),
+                )}
+            {edited && !collapsed && <Text className={editedClass}>{` ${t('chat.edited')}`}</Text>}
+          </Text>
+          {collapsed && (
+            <LinearGradient
+              colors={[`${fadeColor}00`, fadeColor]}
+              pointerEvents="none"
+              style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 36 }}
+            />
+          )}
+        </View>
       )}
       {/* 접힌 동안엔 글 끝의 (수정됨)이 잘려 나간다: 따로 보인다 */}
       {edited && collapsed && <Text className={cx(editedClass, textClass, 'self-end')}>{t('chat.edited')}</Text>}
@@ -170,12 +186,15 @@ export default function MessageBubble({
         // 말풍선(VoiceOver 요소 하나) 안이라 따로 닿지 않는다: 같은 동작이 말풍선의 접근성 동작에도 있다
         // 말풍선 안쪽 여백(px-4, 아래 py-2.5)까지 버튼이 덮는다: 누르는 곳이 글 줄과 겹치지 않고 말풍선 폭 전체다
         <Pressable
-          className="-mx-4 -mb-2.5 items-center py-3 active:opacity-60"
+          className="-mx-4 -mb-2.5 flex-row items-center justify-center gap-1 py-3 active:opacity-60"
           accessibilityRole="button"
           accessibilityState={{ expanded: fold.expanded }}
           onPress={handleToggleFold}
         >
-          <Text className={cx('text-xs font-semibold', textClass)}>{foldLabel}</Text>
+          <Text className={cx('text-sm font-bold', textClass)}>{foldLabel}</Text>
+          <View style={fold.expanded ? { transform: [{ rotate: '180deg' }] } : undefined}>
+            <Icon name="chevronDown" size={16} color={mine ? colors.onAccent : colors.content} />
+          </View>
         </Pressable>
       )}
     </Pressable>

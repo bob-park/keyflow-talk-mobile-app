@@ -91,8 +91,7 @@ export default function AuthProvider({ children }: Readonly<{ children: React.Re
   const isLoggedIn = useStore((store) => store.isLoggedIn);
   const loggedIn = useStore((store) => store.loggedIn);
   const loggedOut = useStore((store) => store.loggedOut);
-
-  const userProviderId = useStore((store) => store.userProviderId);
+  const setUserProviderId = useStore((store) => store.setUserProviderId);
 
   // queries
   const queryClient = useQueryClient();
@@ -183,11 +182,15 @@ export default function AuthProvider({ children }: Readonly<{ children: React.Re
   };
 
   const logout = async () => {
+    // read at call time: onLogout is memoized, so a closure would still see the values from before the id was issued
+    const { userinfo, userProviderId } = useStore.getState();
+
     if (userinfo && userProviderId) {
       // a failed DELETE must never block logout
-      await deleteUserNotificationProvider({ userUniqueId: userinfo.sub, userProviderId }).catch((err) =>
-        console.error(err),
-      );
+      await deleteUserNotificationProvider(
+        { accessToken: accessTokenRef.current },
+        { userUniqueId: userinfo.sub, userProviderId },
+      ).catch((err) => console.error(err));
     }
 
     const redirectUri = makeRedirectUri({
@@ -211,6 +214,7 @@ export default function AuthProvider({ children }: Readonly<{ children: React.Re
         setAccessToken('');
         setRefreshToken(undefined);
         setExpiredAt(undefined);
+        setUserProviderId(undefined);
       });
     });
   };

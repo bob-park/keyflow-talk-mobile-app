@@ -292,5 +292,5 @@ void test('toastDescription: the sender name before the preview, or the preview 
   assert.equal(toastDescription('박현우', '메세지'), '박현우: 메세지');
   assert.equal(toastDescription(undefined, '메세지'), '메세지'); // 이름을 못 받아옴
   assert.equal(toastDescription('', '메세지'), '메세지');
-  assert.equal(toastDescription('박현우', ''), '박현우: ');
+  assert.equal(toastDescription('박현우', ''), '박현우'); // 내용이 비면 콜론도 없다
 });

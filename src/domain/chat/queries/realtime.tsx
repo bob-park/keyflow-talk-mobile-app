@@ -54,14 +54,14 @@ const CATCH_UP_KEYS = [
  * caches, tracks the connection, and keeps the subscription on the open room (the user queue, always subscribed,
  * brings the other rooms' news). Member events (a read, a mute, typing) patch the members lists; an invite reloads the
  * rooms list. A new message in a room that is neither open nor muted is announced in a toast that opens the room.
- * Unmounting is sign-out: the socket stops and the chat session state is reset.
+ * Unmounting stops the socket. It is not only sign-out (React Native also unmounts the tree as iOS terminates the
+ * app), so the chat session state is reset by the logout itself, not here.
  */
 export default function useChatEvents() {
   // store
   const selectedRoomId = useStore((s) => s.selectedRoomId);
   const myId = useStore((s) => s.userinfo)?.sub ?? '';
   const clearTyping = useStore((s) => s.clearTyping);
-  const resetChat = useStore((s) => s.resetChat);
 
   // context
   const { showToast } = useContext(NotificationContext);
@@ -169,7 +169,7 @@ export default function useChatEvents() {
   });
 
   // useEffect
-  // The socket runs only in the foreground. Unmount is sign-out.
+  // The socket runs only in the foreground.
   useEffect(() => {
     if (AppState.currentState === 'active') socket.start();
     // RN types `currentState` as a plain string.
@@ -184,9 +184,8 @@ export default function useChatEvents() {
     return () => {
       subscription.remove();
       socket.stop();
-      resetChat();
     };
-  }, [socket, resetChat]);
+  }, [socket]);
 
   // A user queue notification is a room: with a last message, that message; without one, I was invited.
   useEffect(() => {

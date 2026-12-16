@@ -210,7 +210,8 @@ export default function AuthProvider({ children }: Readonly<{ children: React.Re
         SecureStore.deleteItemAsync(KEY_EXPIRED_AT),
       ]).then(() => {
         loggedOut();
-        // also on the chat screens' unmount, but a session that dies at launch never mounted them: the pins must go here
+        // the one place the chat session (pins included) is reset: an unmount of the chat screens is not always a
+        // sign-out (the tree also unmounts as the app terminates), and a session that dies at launch never mounted them
         useStore.getState().resetChat();
         setIdToken(undefined);
         setAccessToken('');

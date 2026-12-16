@@ -35,6 +35,7 @@ import {
   myMember,
   roomDisplayTitle,
   roomsIn,
+  toastDescription,
   toastsMessage,
 } from '@/utils/rooms';
 import type { RoomPages } from '@/utils/rooms';
@@ -53,7 +54,8 @@ const CATCH_UP_KEYS = [
  * Mount once, in the signed-in area: runs the STOMP socket while the app is in the foreground, feeds messages into the
  * caches, tracks the connection, and keeps the subscription on the open room (the user queue, always subscribed,
  * brings the other rooms' news). Member events (a read, a mute, typing) patch the members lists; an invite reloads the
- * rooms list. A new message in a room that is neither open nor muted is announced in a toast that opens the room.
+ * rooms list. A new message in a room that is neither open nor muted is announced in a toast that opens the room; it
+ * names the sender, so it waits for a name that isn't cached yet.
  * Unmounting stops the socket. It is not only sign-out (React Native also unmounts the tree as iOS terminates the
  * app), so the chat session state is reset by the logout itself, not here.
  */
@@ -121,16 +123,27 @@ export default function useChatEvents() {
       applyServerMessage(queryClient, roomId, message, { myId: myIdRef.current });
       // Joins a read already under way, so a burst of messages costs one request at a time.
       if (bumpsTotal) queryClient.invalidateQueries({ queryKey: myUnreadQueryKey }, { cancelRefetch: false });
-      if (room && toasts) {
-        const { showToast, t } = toastRef.current;
-        // The rooms list's title and preview, from what is cached: a direct room shows the partner's name.
-        const partnerId = directPartnerId(members ?? [], me?.userId);
-        const partner = partnerId ? queryClient.getQueryData(userSummaryQuery(partnerId).queryKey) : undefined;
-        showToast({
-          title: roomDisplayTitle(room.title, userinfo?.name ?? null, partner?.username),
-          description: message.type === 'FILE' ? t('chat.attachment') : (message.contents ?? ''),
-          onPress: () => openRoom(toastRef.current.router, roomId),
-        });
+      if (room && toasts && message.senderId) {
+        const preview = message.type === 'FILE' ? toastRef.current.t('chat.attachment') : (message.contents ?? '');
+        // The sender's name leads the preview: awaited when it isn't cached, dropped when it can't be had.
+        queryClient
+          .ensureQueryData(userSummaryQuery(message.senderId))
+          .then(
+            (sender) => sender.username,
+            () => undefined,
+          )
+          .then((senderName) => {
+            // Opened while the name was on its way.
+            if (useStore.getState().selectedRoomId === roomId) return;
+            // The rooms list's title, from what is cached: a direct room shows the partner's name.
+            const partnerId = directPartnerId(members ?? [], me?.userId);
+            const partner = partnerId ? queryClient.getQueryData(userSummaryQuery(partnerId).queryKey) : undefined;
+            toastRef.current.showToast({
+              title: roomDisplayTitle(room.title, userinfo?.name ?? null, partner?.username),
+              description: toastDescription(senderName, preview),
+              onPress: () => openRoom(toastRef.current.router, roomId),
+            });
+          });
       }
       // After the apply, and joining a rooms read it has just restarted, so one message costs one request.
       if (!known) queryClient.invalidateQueries({ queryKey: ['chat', 'rooms'] }, { cancelRefetch: false });

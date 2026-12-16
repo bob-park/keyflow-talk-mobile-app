@@ -207,6 +207,11 @@ export function toastsMessage(
   return message.senderId !== null && bumpsUnread(room, message, myId) && room?.id !== openRoomId && !muted;
 }
 
+/** A toast's second line: `name: preview`, or the preview alone when the sender's name isn't known. */
+export function toastDescription(senderName: string | undefined, preview: string): string {
+  return senderName ? `${senderName}: ${preview}` : preview;
+}
+
 export function roomTitleError(title: string): 'required' | 'tooLong' | null {
   const trimmed = title.trim();
   if (!trimmed) return 'required';
